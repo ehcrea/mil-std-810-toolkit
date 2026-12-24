@@ -209,7 +209,99 @@
     return d.minutes * (qty || d.perKm) / d.perKm;
   }
 
+  // ---- Cumulative Grms: where the energy sits in the spectrum ----
+  // Returns [{f, g}] on a log grid, g = sqrt(area from fmin to f).
+  function cumulative(pts, n = 160) {
+    const out = [];
+    if (pts.length < 2) return out;
+    const f0 = pts[0].f, f1 = pts[pts.length - 1].f;
+    let i = 1, done = 0;
+    for (let k = 0; k <= n; k++) {
+      const f = f0 * Math.pow(f1 / f0, k / n);
+      while (i < pts.length && pts[i].f <= f) { done += segArea(pts[i - 1], pts[i]); i++; }
+      let part = 0;
+      if (i < pts.length && f > pts[i - 1].f) part = segArea(pts[i - 1], { f, w: psdAt(pts, f) });
+      out.push({ f, g: Math.sqrt(done + part) });
+    }
+    return out;
+  }
+
+  // ---- Time-history synthesis (for the "see it move" animation) ----
+  // Seeded random numbers so a profile always gives the same record.
+  function rng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // In-place radix-2 complex FFT (sign = +1 gives the unscaled inverse).
+  function fft(re, im, sign) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = sign * 2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+      for (let i = 0; i < n; i += len) {
+        let cr = 1, ci = 0;
+        for (let k = 0; k < len / 2; k++) {
+          const ar = re[i + k + len / 2] * cr - im[i + k + len / 2] * ci;
+          const ai = re[i + k + len / 2] * ci + im[i + k + len / 2] * cr;
+          re[i + k + len / 2] = re[i + k] - ar; im[i + k + len / 2] = im[i + k] - ai;
+          re[i + k] += ar; im[i + k] += ai;
+          const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+        }
+      }
+    }
+  }
+
+  // Gaussian random acceleration record matching a PSD (random phases,
+  // deterministic amplitudes), plus optional sine tones. Returns acceleration
+  // in g and displacement in mm. The record loops seamlessly.
+  function synth(pts, opts = {}) {
+    const tones = opts.tones || [];
+    const fmax = Math.max(pts.length ? pts[pts.length - 1].f : 0, ...tones.map((t) => t.f), 10);
+    const fs = opts.fs || Math.pow(2, Math.ceil(Math.log2(2.2 * fmax)));
+    const n = opts.n || 8192;
+    const df = fs / n;
+    const rand = rng(opts.seed || 810);
+    const ar = new Float64Array(n), ai = new Float64Array(n), dr = new Float64Array(n), di = new Float64Array(n);
+    const put = (k, amp, ph) => {
+      const f = k * df, c = n * amp / 2;
+      const xr = c * Math.cos(ph), xi = c * Math.sin(ph);
+      ar[k] += xr; ai[k] += xi; ar[n - k] += xr; ai[n - k] -= xi;
+      const s = -G0 * 1000 / Math.pow(2 * Math.PI * f, 2); // g -> mm
+      dr[k] += xr * s; di[k] += xi * s; dr[n - k] += xr * s; di[n - k] -= xi * s;
+    };
+    for (let k = 1; k < n / 2; k++) {
+      const w = psdAt(pts, k * df);
+      if (w > 0) put(k, Math.sqrt(2 * w * df), rand() * 2 * Math.PI);
+    }
+    for (const t of tones) {
+      const k = Math.round(t.f / df);
+      if (k >= 1 && k < n / 2) put(k, t.A, rand() * 2 * Math.PI);
+    }
+    fft(ar, ai, 1); fft(dr, di, 1);
+    const acc = new Float32Array(n), disp = new Float32Array(n);
+    let s2 = 0, peak = 0;
+    for (let i = 0; i < n; i++) {
+      acc[i] = ar[i] / n; disp[i] = dr[i] / n;
+      s2 += acc[i] * acc[i]; peak = Math.max(peak, Math.abs(acc[i]));
+    }
+    const rms = Math.sqrt(s2 / n);
+    return { acc, disp, fs, n, rms, peak, crest: peak / rms };
+  }
+
   root.MIL = {
+    cumulative, synth, fft, rng,
     G0, slopeDb, segArea, grms, psdAt, psdStats, withSlopes, scalePsd,
     sineMotion, heliMitAmp, heliTones, helicopter, compress, timeForLevel,
     shakerCheck, pulse, transitDrop, profileMinutes,
