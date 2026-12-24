@@ -24,6 +24,8 @@
     return fmt(min / 60, min < 600 ? 2 : 1) + ' h';
   };
   const AXES = { V: 'Vertical', T: 'Transverse', L: 'Longitudinal', E: 'Envelope (all axes)' };
+  const V = window.MILV;
+  const SHORT = { truck: 'Highway truck', cwv: 'Wheeled vehicle', jet: 'Jet cargo', heli: 'Helicopter', mit: 'Min. integrity', mitHeli: 'Heli MIT' };
 
   // ---------------------------------------------------------------------------
   // Questionnaire definition
@@ -65,7 +67,7 @@
   const DEFAULT = {
     on: ['truck', 'cwv', 'func', 'drop', 'bench'],
     mass: 12, dim: 60, orient: 'known', platform: 'ground', truckOnly: false,
-    shMass: 8, shForce: 4000, shStroke: 51, shVel: 1.8,
+    shMass: 8, shForce: 4000, shStroke: 51, shVel: 1.8, cum: false,
     view: null,
   };
   Object.values(FIELD).forEach((f) => (DEFAULT[f.key] = f.def));
@@ -249,7 +251,7 @@
     return t;
   }
   function chart(el, series, opts = {}) {
-    const W = 760, H = 330, ml = 62, mr = opts.tones ? 58 : 18, mt = 14, mb = 40;
+    const W = 760, H = 330, ml = 62, mr = opts.tones || opts.cumulative ? 58 : 18, mt = 14, mb = 40;
     const allF = [], allW = [];
     series.forEach((s) => s.pts.forEach((p) => { allF.push(p.f); if (p.w > 0) allW.push(p.w); }));
     if (opts.tones) opts.tones.forEach((t) => allF.push(t.f));
@@ -292,13 +294,26 @@
         g += `<text class="tone-label" x="${X(t.f) + 5}" y="${YA(t.A) - 6}">${esc(t.label)}</text>`;
       }
     }
+    // cumulative energy on a right axis: share of Grms² below each frequency
+    if (opts.cumulative && !opts.tones) {
+      const YC = (p) => mt + (1 - p) * (H - mt - mb);
+      for (const p of [0, 0.5, 1]) g += `<text class="tick cum-tick" x="${W - mr + 6}" y="${YC(p) + 4}">${p * 100} %</text>`;
+      g += `<text class="axis-title cum-tick" transform="translate(${W - 8} ${(mt + H - mb) / 2}) rotate(90)" text-anchor="middle">Energy below f</text>`;
+      for (const s of series) {
+        const cu = M.cumulative(s.pts), tot = cu[cu.length - 1].g || 1;
+        g += `<path class="cum" style="stroke:${s.color}" pathLength="1" d="${cu.map((p, i) => (i ? 'L' : 'M') + X(p.f).toFixed(1) + ' ' + YC((p.g / tot) ** 2).toFixed(1)).join(' ')}"/>`;
+      }
+    }
     // series
     for (const s of series) {
       const d = s.pts.map((p, i) => (i ? 'L' : 'M') + X(p.f).toFixed(1) + ' ' + Y(Math.max(p.w, wLo)).toFixed(1)).join(' ');
-      g += `<path class="curve${s.dash ? ' dash' : ''}" style="stroke:${s.color}" d="${d}"/>`;
+      g += `<path class="curve draw${s.dash ? ' dash' : ''}" pathLength="1" style="stroke:${s.color}" d="${d}"/>`;
     }
-    const legend = series.length > 1 || opts.tones ? `<div class="chart-legend">${series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}${opts.tones ? '<span><i class="k-tone"></i>Sine tones (right axis)</span>' : ''}</div>` : '';
+    const legend = series.length > 1 || opts.tones || opts.cumulative ? `<div class="chart-legend">${series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}${opts.tones ? '<span><i class="k-tone"></i>Sine tones (right axis)</span>' : ''}${opts.cumulative && !opts.tones ? '<span><i class="k-cum"></i>Energy below f (right axis, % of Grms²)</span>' : ''}</div>` : '';
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || 'Spectrum')}">${g}</svg>${legend}`;
+    if (opts.yTitle) return;
+    window.MILV.chartHover(el, { W, H, ml, mr, mt, mb, series, Y,
+      Xinv: (x) => Math.pow(10, Math.log10(fLo) + (x - ml) / (W - ml - mr) * (Math.log10(fHi) - Math.log10(fLo))) });
   }
 
   // ---------------------------------------------------------------------------
@@ -315,17 +330,42 @@
     renderViewer();
     renderShock();
     renderCompression();
+    renderJourney();
+    renderMotion();
+  }
+
+  function renderJourney() {
+    V.journey($('#journey'), plan, state.on, (st, add) => {
+      if (add) {
+        state.on = PHASES.map((p) => p.id).filter((id) => state.on.includes(id) || id === st.toggle);
+        if (['truck', 'cwv', 'jet', 'heli'].includes(st.toggle)) state.view = st.toggle;
+      } else state.on = state.on.filter((id) => !st.phases.includes(id));
+      update();
+    });
+  }
+
+  function renderMotion() {
+    const v = currentView();
+    const card = $('#motion-card');
+    const ok = v && v.curves;
+    card.hidden = !ok;
+    if (!ok) return V.Motion.set(null, fmt);
+    const c = v.curves.find((x) => x.axis === viewAxis) || v.curves[0];
+    const tones = v.kind === 'sor' ? v.heli.tones.filter((t) => t.inBand) : [];
+    $('#motion-note').textContent = `${v.name}${c.axis !== 'E' ? ' — ' + AXES[c.axis].toLowerCase() : ''}: a random acceleration record built from the spectrum${tones.length ? ' plus the rotor tones' : ''}, with random phases. The block shows the shaker table displacement.`;
+    V.Motion.set({ pts: c.curve.pts, tones, target: v.kind === 'sor' ? v.heli.totalGrms : c.stats.grms }, fmt);
   }
 
   function renderHero() {
     const shakerMin = plan.vib.filter((v) => v.kind !== 'pkg').reduce((s, v) => s + v.total, 0);
-    $('#hero-value').textContent = plan.vib.length ? dur(shakerMin) : '—';
+    if (plan.vib.length) V.countUp($('#hero-value'), shakerMin, dur); else $('#hero-value').textContent = '—';
+    V.timeBudget($('#time-budget'), plan.vib.filter((v) => v.kind !== 'pkg').map((v) => ({ name: v.name, short: SHORT[v.id] || v.name, min: v.total })), dur);
     $('#hero-sub').textContent = plan.vib.length ? `${plan.vib.filter((v) => v.kind !== 'pkg').length} vibration test(s), all axes, excluding set-up` : 'Tick a transport or operating phase to add vibration tests';
     const maxG = Math.max(0, ...plan.vib.filter((v) => v.level).map((v) => v.level));
     const maxShock = Math.max(0, ...plan.shock.filter((s) => s.saw).map((s) => s.saw.g));
     $('#hero-side').innerHTML = `
       <div><dt>Tests in plan</dt><dd>${plan.vib.length + plan.shock.length}</dd></div>
-      <div><dt>Highest vibration</dt><dd>${maxG ? fmt(maxG, 2) + ' Grms' : '—'}</dd></div>
+      <div><dt>Highest vibration</dt><dd>${maxG ? fmt(maxG, 2) + ' ' + V.term('grms', 'Grms') : '—'}</dd></div>
       <div><dt>Highest shock</dt><dd>${maxShock ? maxShock + ' g' : '—'}</dd></div>`;
   }
 
@@ -348,7 +388,8 @@
     for (const v of plan.vib) {
       const lvl = v.level ? fmt(v.level, 2) + ' Grms' + (v.kind === 'sor' ? ' <small>(incl. tones)</small>' : '') : esc(v.levelText || '');
       const axes = v.kind === 'pkg' ? 'Package tester' : v.curves && v.curves[0].axis !== 'E' ? 'V · T · L curves' : '3 axes, one curve';
-      rows.push(`<tr class="click${state.view === v.id ? ' hl' : ''}" data-view="${v.id}"><td class="left"><b>${esc(v.name)}</b><small class="ref">${esc(v.ref)}</small></td>
+      const sp = v.curves ? V.spark(v.curves.map((c) => c.curve.pts), 'var(--s1)') : '';
+      rows.push(`<tr class="click${state.view === v.id ? ' hl' : ''}" data-view="${v.id}"><td class="left"><div class="test-cell">${sp || '<span class="spark-ph"></span>'}<div><b>${esc(v.name)}</b><small class="ref">${esc(v.ref)}</small></div></div></td>
         <td class="left">${v.kind === 'sor' ? 'Sine on random' : v.kind === 'sine' ? 'Swept sine' : v.kind === 'pkg' ? 'Bounce' : 'Random'}</td>
         <td>${lvl}</td><td class="left">${axes}</td><td>${esc(v.qty)}</td><td>${v.kind === 'pkg' ? '—' : dur(v.perAxis)}</td><td class="strong">${dur(v.total)}</td></tr>`);
     }
@@ -357,7 +398,8 @@
       if (s.saw) { lvl = `${s.srs.peak} g SRS · or ${s.saw.g} g / ${s.saw.ms} ms sawtooth`; count = '18 shocks'; }
       else if (s.drop) { lvl = `${s.drop.cm} cm (${fmt(s.drop.cm / 2.54, 0)} in) drop`; count = s.drop.desc.split('—')[1] ? s.drop.desc.split('—')[1].trim().split(' (')[0] : ''; }
       else { lvl = '100 mm / 45° edge drops'; count = '4 per edge'; }
-      rows.push(`<tr class="shock-row" data-shock="${s.id}"><td class="left"><b>${esc(s.name)}</b><small class="ref">Method 516.8, ${esc(s.proc)}</small></td>
+      const gMax = Math.max(1, ...plan.shock.filter((x) => x.saw).map((x) => x.saw.g));
+      rows.push(`<tr class="shock-row" data-shock="${s.id}"><td class="left"><div class="test-cell">${s.saw ? V.sparkPulse(s.saw.g, gMax) : '<span class="spark-ph"></span>'}<div><b>${esc(s.name)}</b><small class="ref">Method 516.8, ${esc(s.proc)}</small></div></div></td>
         <td class="left">Shock</td><td>${esc(lvl)}</td><td class="left">${s.saw ? '± each axis' : s.drop ? 'Faces / edges / corners' : 'Bench edges'}</td><td>—</td><td>—</td><td>${esc(count)}</td></tr>`);
     }
     $('#plan').innerHTML = rows.length ? `<table class="data plan">
@@ -398,7 +440,8 @@
     $('#viewer-opts').innerHTML = axes.length > 1 ? `<div class="seg" role="radiogroup" id="axis-pick">${axes.map((a) => `<button type="button" role="radio" data-axis="${a}" aria-checked="${a === viewAxis}">${AXES[a]}</button>`).join('')}</div>` : '';
 
     const series = v.curves.map((c) => ({ name: c.axis === 'E' ? (c.label || 'All axes') : AXES[c.axis], pts: c.curve.pts, color: COLORS[c.axis] }));
-    chart($('#chart'), series, { tones: v.kind === 'sor' ? v.heli.tones : null, label: v.name });
+    chart($('#chart'), series, { tones: v.kind === 'sor' ? v.heli.tones : null, label: v.name, cumulative: state.cum });
+    $('#cum-wrap').hidden = v.kind === 'sor';
 
     const cur = v.curves.find((c) => c.axis === viewAxis);
     const st = cur.stats;
@@ -669,6 +712,32 @@
       document.documentElement.setAttribute('data-theme', t);
       try { localStorage.setItem('ehcrea.theme', t); } catch (e) { /* ignore */ }
     });
+    $('#cum-toggle').checked = state.cum;
+    $('#cum-toggle').addEventListener('change', (e) => { state.cum = e.target.checked; update(); });
+    $('#motion-speed').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      $$('#motion-speed button').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+      V.Motion.setSpeed(+b.dataset.v);
+    });
+    $('#learn-tabs').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tab]'); if (!b) return;
+      $$('#learn-tabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+      V.learn($('#learn-body'), b.dataset.tab);
+    });
+    $('#quick').insertAdjacentHTML('beforeend', PRESETS.map((p, i) => `<button type="button" class="chip" data-preset="${i}">${esc(p.name)}</button>`).join(''));
+    $('#quick').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-preset]'); if (!b) return;
+      const p = PRESETS[+b.dataset.preset];
+      state = { ...JSON.parse(JSON.stringify(DEFAULT)), ...p.s, view: null };
+      syncInputs(); update(); toast('Loaded: ' + p.name);
+    });
+    $('#cta-share').addEventListener('click', async () => {
+      const url = location.origin + location.pathname;
+      try {
+        if (navigator.share) await navigator.share({ title: document.title, url });
+        else { await navigator.clipboard.writeText(url); toast('Link to the tool copied'); }
+      } catch (e) { /* cancelled */ }
+    });
     $('#about-open').addEventListener('click', () => $('#about').showModal());
     $('#help-open').addEventListener('click', () => $('#help').showModal());
     $$('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
@@ -678,8 +747,12 @@
   buildPhases();
   readUrl();
   syncInputs();
+  V.Motion.init($('#motion-rig'), $('#motion-trace'), $('#motion-metrics'), $('#motion-play'));
+  V.learn($('#learn-body'), 'terms');
+  V.termTips($('#term-tip'));
   bind();
   render();
+  V.reveal($$('.results > .card'));
   // Seed the PSD calculator with the first viewed profile.
   (function seed() {
     const v = currentView();

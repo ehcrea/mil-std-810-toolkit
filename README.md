@@ -11,6 +11,15 @@ A browser-based tool that turns a product's **life cycle** into a starting **MIL
 - **Shock and drop**: default SRS levels and terminal-peak sawtooth alternatives with ΔV, the transit drop height and drop set from mass and size, and bench handling
 - A **PSD calculator** for any breakpoint table (Grms, velocity, displacement, dB scaling) and a **test-time compression** calculator (Annex A, m = 7.5 random, m = 6 sine)
 
+Version 1.1 adds a more visual, hands-on layer:
+
+- An animated **life-cycle journey** (factory → handling → road → tactical → air → helicopter → service): click a stage to add or remove it, with one-click example life cycles
+- A **time budget** bar showing each test's share of shaker time, and sparkline thumbnails of every profile in the test plan
+- **Interactive charts**: curves draw in, hover or touch to read each axis's ASD, and an optional **energy-below-f** curve shows where the Grms comes from
+- **See it move**: a Gaussian acceleration record synthesised from the viewed spectrum (random phases, FFT), with ±1σ / ±3σ bands and an animated shaker table, in slow motion or real time
+- **Learn the essentials**: glossary cards with hover tips in the page, a map of all 25 Method 514.8 categories showing which this tool covers, and the life-cycle-to-test workflow
+- Scroll-in reveals, all animation off when the system asks for reduced motion
+
 Light and dark themes, printable to PDF, installable to a phone's home screen, and every input can be shared as a link.
 
 > These are the standard's **default** levels for use when no measured data exist. MIL-STD-810 is a tailoring standard: measured platform data and the contract's tailoring take precedence. Confirm levels against the current revision before testing.
@@ -55,7 +64,8 @@ node tests/calc.test.js
 | File | Purpose |
 |---|---|
 | `js/data.js` | MIL-STD-810H breakpoints, rotor table, amplitude laws, shock and drop tables |
-| `js/calc.js` | PSD integration, helicopter spectrum, time compression, shaker check, shock helpers |
+| `js/calc.js` | PSD integration, helicopter spectrum, time compression, shaker check, shock helpers, cumulative energy, time-history synthesis |
+| `js/visuals.js` | Journey, time budget, sparklines, chart hover, motion animation, glossary and learn tabs |
 | `js/app.js` | Questionnaire, test plan, charts, CSV export, sharing and dialogs |
 | `css/style.css` | Styles (shared design with the other ehcrea calculators) |
 

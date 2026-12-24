@@ -25,7 +25,7 @@
   <meta name="apple-mobile-web-app-title" content="MIL-810">
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=1">
+  <link rel="stylesheet" href="css/style.css?v=2">
   <script>
     try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('m810.theme')); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage unavailable */ }
   </script>
@@ -36,7 +36,7 @@
       <img class="logo" src="icons/favicon.svg" alt="" width="30" height="30">
       <div>
         <h1>MIL-STD-810 Vibration &amp; Shock Selector</h1>
-        <p class="subtitle">Method 514.8 &amp; 516.8 default profiles · MIL-STD-810H · v1.0</p>
+        <p class="subtitle">Method 514.8 &amp; 516.8 default profiles · MIL-STD-810H · v1.1</p>
       </div>
     </div>
     <div class="toolbar">
@@ -55,6 +55,15 @@
   </header>
 
   <main class="layout">
+    <div class="card journey" id="journey-card">
+        <div class="card-head">
+          <h2>Life-cycle journey</h2>
+          <span class="card-note j-note">Click a stage to add or remove it</span>
+        </div>
+        <div class="journey-track" id="journey" role="group" aria-label="Life-cycle stages"></div>
+        <div class="quick" id="quick"><span>Try an example:</span></div>
+      </div>
+
     <!-- ================= INPUTS ================= -->
     <form class="inputs" id="form" autocomplete="off" novalidate>
       <fieldset>
@@ -99,14 +108,15 @@
     </form>
 
     <!-- ================= RESULTS ================= -->
-    <section class="results" aria-live="polite">
-      <div class="card hero" id="hero">
+    <section class="results">
+      <div class="card hero" id="hero" aria-live="polite">
         <div class="hero-main">
           <div class="hero-label">Shaker time for the vibration tests</div>
           <div class="hero-value" id="hero-value">—</div>
           <div class="hero-sub" id="hero-sub"></div>
         </div>
         <dl class="hero-side" id="hero-side"></dl>
+        <div class="time-budget" id="time-budget"></div>
       </div>
 
       <div class="card issues" id="issues" hidden></div>
@@ -126,7 +136,10 @@
           </div>
         </div>
         <p class="card-note" id="viewer-ref"></p>
-        <div class="viewer-opts" id="viewer-opts"></div>
+        <div class="viewer-bar">
+          <div class="viewer-opts" id="viewer-opts"></div>
+          <label class="check toggle" id="cum-wrap"><input type="checkbox" id="cum-toggle"> Show where the energy is <small>(cumulative <abbr class="term" data-term="grms" tabindex="0">Grms</abbr>²)</small></label>
+        </div>
         <div class="chart" id="chart"></div>
         <div class="metrics" id="viewer-metrics"></div>
         <div class="grid-cards viewer-detail">
@@ -140,6 +153,26 @@
             <div id="shaker-box"></div>
           </div>
         </div>
+      </div>
+
+      <div class="card motion" id="motion-card">
+        <div class="card-head">
+          <h2>See it move</h2>
+          <div class="viewer-tools">
+            <div class="seg" role="radiogroup" id="motion-speed" aria-label="Playback speed">
+              <button type="button" role="radio" data-v="10" aria-checked="true">10× slow motion</button>
+              <button type="button" role="radio" data-v="1" aria-checked="false">Real time</button>
+            </div>
+            <button type="button" class="btn" id="motion-play" aria-pressed="false">Play</button>
+          </div>
+        </div>
+        <p class="card-note" id="motion-note">A random acceleration record built from the viewed spectrum, with random phases. The block shows the table displacement.</p>
+        <div class="motion-stage">
+          <canvas id="motion-rig" width="300" height="260" aria-label="Shaker table animation"></canvas>
+          <canvas id="motion-trace" width="900" height="260" aria-label="Acceleration time history"></canvas>
+        </div>
+        <div class="metrics" id="motion-metrics"></div>
+        <p class="hint learn-line"><b>Why 3σ?</b> Random vibration is Gaussian: about 68 % of the time the acceleration stays within ±1σ (the Grms), 99.7 % within ±3σ. Peaks of 4σ or more are rare but real, so shaker stroke, force and fixture stresses are checked at 3σ.</p>
       </div>
 
       <div class="card" id="shock-card">
@@ -179,6 +212,18 @@
         <p class="hint">Annex A uses m = 7.5 for random and m = 6 for sine. Keep the exaggeration modest: large increases can create failure modes that never occur in service.</p>
       </details>
 
+      <div class="card learn" id="learn">
+        <div class="card-head">
+          <h2>Learn the essentials</h2>
+          <div class="seg" role="tablist" id="learn-tabs">
+            <button type="button" role="tab" data-tab="terms" aria-selected="true">Key terms</button>
+            <button type="button" role="tab" data-tab="map" aria-selected="false">Method 514.8 categories</button>
+            <button type="button" role="tab" data-tab="flow" aria-selected="false">From life cycle to test</button>
+          </div>
+        </div>
+        <div class="learn-body" id="learn-body"></div>
+      </div>
+
       <details class="card notes" id="theory">
         <summary>Theory &amp; how the selector works</summary>
         <div class="notes-body theory">
@@ -211,8 +256,21 @@
           </ol>
         </div>
       </details>
+      <div class="card cta" id="cta">
+        <div>
+          <h2>Missing your platform?</h2>
+          <p>Tell me which MIL-STD-810 profile you need next: two-wheeled trailer, propeller aircraft, jet operational, shipboard or rail. Requests decide what gets built first.</p>
+        </div>
+        <div class="cta-actions">
+          <a class="btn btn-primary" id="cta-request" href="https://github.com/ehcrea/mil-std-810-toolkit/issues/new?title=Profile%20request%3A%20&amp;body=Platform%20%2F%20category%3A%0AWhy%20you%20need%20it%3A" target="_blank" rel="noopener">Request a profile</a>
+          <button type="button" class="btn" id="cta-share">Share this tool</button>
+          <a class="btn" href="https://www.patreon.com/ehcrea" target="_blank" rel="noopener"><span aria-hidden="true">♥</span> Support</a>
+        </div>
+      </div>
     </section>
   </main>
+
+  <div class="term-tip" id="term-tip" role="tooltip" hidden></div>
 
   <footer class="site-footer">
     <span>© 2026 E. Tozlu</span>
@@ -223,7 +281,7 @@
 
   <dialog class="about" id="about" aria-labelledby="about-title">
     <form method="dialog"><button class="btn btn-icon about-close" title="Close" aria-label="Close">✕</button></form>
-    <div class="about-head"><img src="icons/favicon.svg" alt=""><div><h2 id="about-title">MIL-STD-810 Vibration &amp; Shock Selector</h2><p>Version 1.0 · by E. Tozlu</p></div></div>
+    <div class="about-head"><img src="icons/favicon.svg" alt=""><div><h2 id="about-title">MIL-STD-810 Vibration &amp; Shock Selector</h2><p>Version 1.1 · by E. Tozlu</p></div></div>
     <p>A free, browser-based tool that turns a product's life cycle into a starting test plan from the MIL-STD-810H defaults: Method 514.8 vibration profiles with their Grms, displacement and durations, and Method 516.8 shock and drop tests. All calculations run in your browser.</p>
     <p>Every breakpoint is transcribed from MIL-STD-810H and checked against the overall rms printed in the standard. The PSD calculator, shaker check and time-compression tools work with any profile.</p>
     <p>Made by E. Tozlu, a mechanical design engineer with a background in rugged electronics packaging for defense, avionics and naval systems. More engineering tools at <a href="https://tools.ehcrea.com" target="_blank" rel="noopener">tools.ehcrea.com</a>.</p>
@@ -253,6 +311,10 @@
     </dl>
     <h3>Tips</h3>
     <ul>
+      <li>Click the stages of the <b>life-cycle journey</b> to add or remove them, or start from an example chip.</li>
+      <li>Hover or touch a spectrum chart to read values; tick <b>Show where the energy is</b> to see which band carries the Grms.</li>
+      <li><b>See it move</b> plays the viewed profile as a time history, so you can see what 3σ peaks look like.</li>
+      <li>Dotted-underlined terms explain themselves on hover; more under <b>Learn the essentials</b>.</li>
       <li><b>Copy link</b> stores all inputs in the URL.</li>
       <li><b>Print / PDF</b> gives a one-document test plan summary.</li>
       <li>The PSD calculator accepts any breakpoints, so you can check your own spec too.</li>
@@ -261,8 +323,9 @@
 
   <div class="toast" id="toast" role="status" hidden></div>
 
-  <script src="js/data.js?v=1"></script>
-  <script src="js/calc.js?v=1"></script>
-  <script src="js/app.js?v=1"></script>
+  <script src="js/data.js?v=2"></script>
+  <script src="js/calc.js?v=2"></script>
+  <script src="js/visuals.js?v=2"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>

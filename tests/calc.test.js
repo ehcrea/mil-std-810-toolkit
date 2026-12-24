@@ -96,5 +96,24 @@ ok(M.profileMinutes(D.PROFILES.cwv, 804) === 40, 'CWV 804 km -> 40 min/axis');
 ok(M.profileMinutes(D.PROFILES.jetCargo, 10) === 10, 'jet 10 take-offs -> 10 min/axis');
 ok(M.profileMinutes(D.PROFILES.mitGeneral, 999) === 60, 'MIT fixed 60 min/axis');
 
+// 8. Cumulative Grms ends at the overall Grms and never decreases.
+for (const [name, pts] of [['truck V', D.PROFILES.commonCarrier.axes.V.pts], ['CWV T', D.PROFILES.cwv.axes.T.pts], ['MIT', D.PROFILES.mitGeneral.single.pts]]) {
+  const cu = M.cumulative(pts);
+  ok(near(cu[cu.length - 1].g, M.grms(pts), 1e-9), `${name}: cumulative ends at Grms`);
+  ok(cu.every((p, i) => !i || p.g >= cu[i - 1].g - 1e-12), `${name}: cumulative is monotonic`);
+}
+
+// 9. Synthesised time history: rms matches the PSD, record is real and Gaussian-like.
+for (const [name, pts] of [['truck V', D.PROFILES.commonCarrier.axes.V.pts], ['MIT', D.PROFILES.mitGeneral.single.pts]]) {
+  const s = M.synth(pts);
+  ok(near(s.rms, M.grms(pts), 0.03), `${name}: synthesised rms ${s.rms.toFixed(3)} vs Grms ${M.grms(pts).toFixed(3)}`);
+  ok(s.crest > 2.5 && s.crest < 5.5, `${name}: crest factor ${s.crest.toFixed(2)} is Gaussian-like`);
+  ok(s.acc.every(Number.isFinite) && s.disp.every(Number.isFinite), `${name}: finite samples`);
+}
+// A single 10 Hz, 1 g tone gives 1/√2 g rms and 2.48 mm peak displacement.
+const tone = M.synth([], { tones: [{ f: 10, A: 1 }], fs: 1024, n: 1024 });
+ok(near(tone.rms, Math.SQRT1_2, 1e-6), 'tone rms = A/√2');
+ok(near(Math.max(...tone.disp), 1000 * M.G0 / Math.pow(2 * Math.PI * 10, 2), 1e-3), 'tone displacement amplitude');
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

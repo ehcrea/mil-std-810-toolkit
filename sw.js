@@ -10,7 +10,7 @@
  *   the cache.
  */
 'use strict';
-const CACHE = "mil-std-810-toolkit-f9835a9eda4b";
+const CACHE = "mil-std-810-toolkit-b20155e245e4";
 const PREFIX = "mil-std-810-toolkit-";
 const FILES = [
   "css/style.css",
@@ -26,6 +26,7 @@ const FILES = [
   "js/app.js",
   "js/calc.js",
   "js/data.js",
+  "js/visuals.js",
   "manifest.webmanifest"
 ];
 const EXTERNAL = [];
