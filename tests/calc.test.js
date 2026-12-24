@@ -89,6 +89,16 @@ ok(near(1.944 * cs.levelRatio, 1.432, 0.001), 'sine compression reproduces Annex
 ok(near(M.pulse({ shape: 'sawtooth', g: 20, ms: 11 }).dv, 0.5 * 20 * M.G0 * 0.011, 1e-12), 'sawtooth ΔV');
 const td = (kg, cm) => M.transitDrop(D.SHOCK, kg, cm).cm;
 ok(td(10, 50) === 122 && td(10, 100) === 76 && td(60, 50) === 76 && td(60, 100) === 61 && td(200, 50) === 61 && td(800, 200) === 46, 'transit drop heights');
+// Table 516.8-IX: number of drops, inclusive mass limits.
+const drops = (kg, cm) => Number(/— (\d+) drops/.exec(M.transitDrop(D.SHOCK, kg, cm).desc)[1]);
+ok(drops(10, 50) === 26 && drops(10, 100) === 26 && drops(60, 50) === 8 && drops(200, 50) === 8 && drops(200, 200) === 8 && drops(800, 50) === 5, 'transit drop counts');
+ok(td(45.4, 50) === 76 && td(90.8, 50) === 76 && td(454, 200) === 61 && td(454.1, 200) === 46, 'transit drop mass limits');
+// Table 516.8-III: Te = 2.5 / fmin, TE = 2 / Fco.
+for (const r of D.SHOCK.srs) ok(r.te === 2500 / D.SHOCK.fmin && r.tE === Math.round(2000 / r.fx), `${r.id}: effective durations`);
+// Tables 516.8-III, IV and XIII agree on the peak of each test.
+const lv = D.SHOCK.srs.map((r) => { const s = D.SHOCK.sawtooth.find((x) => x.id === r.id); return `${r.peak}/${r.fx} ${s.g}/${s.ms}`; }).join(', ');
+ok(lv === '20/45 20/11, 40/45 40/11, 40/45 40/11, 75/80 75/6', 'default shock levels');
+ok(D.SHOCK.shocks.func.max === 18 && D.SHOCK.shocks.crash.max === 12, 'shock counts');
 
 // 7. Durations scale with distance and events.
 ok(M.profileMinutes(D.PROFILES.commonCarrier, 3218) === 120, 'truck 3218 km -> 120 min/axis');

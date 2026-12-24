@@ -197,8 +197,8 @@
   }
 
   function transitDrop(SHOCK, massKg, dimCm) {
-    return SHOCK.drop.find((r) => massKg < r.maxKg && dimCm < r.dimMax) ||
-      SHOCK.drop.find((r) => massKg < r.maxKg) || SHOCK.drop[SHOCK.drop.length - 1];
+    const fits = (r) => massKg < r.maxKg || (r.incl && massKg === r.maxKg);
+    return SHOCK.drop.find((r) => fits(r) && dimCm < r.dimMax) || SHOCK.drop[SHOCK.drop.length - 1];
   }
 
   // ---- Duration for distance-based profiles ----

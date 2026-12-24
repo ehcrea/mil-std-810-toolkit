@@ -35,9 +35,12 @@ Light and dark themes, printable to PDF, installable to a phone's home screen, a
 | Helicopter sine-on-random | Annex D, Category 14, Figure 514.8D-4, Tables 514.8D-IIIa/IIIb | — |
 | General minimum integrity | Annex E, Category 24, Figure 514.8E-1 | 7.7 g |
 | Helicopter minimum integrity (swept sine) | Annex E, Figure 514.8E-2 | — |
-| Shock: default SRS, sawtooth pulses, transit drop, bench handling | Method 516.8, Procedures I, IV, V, VI | — |
+| Shock: default SRS and effective durations | Method 516.8, Procedures I and V, Figure 516.8-2 / Table 516.8-III | — |
+| Shock: terminal-peak sawtooth pulses | Procedure I, Table 516.8-IV; Procedure V, Table 516.8-XIII | — |
+| Logistic transit drop | Procedure IV, Table 516.8-IX | — |
+| Bench handling | Procedure VI, paragraph 4.6.7 | — |
 
-The 810H transport curves differ from 810G (the composite wheeled vehicle curve was replaced and the common carrier curves start at 5 Hz). The two-wheeled trailer, propeller aircraft, jet operational, store and shipboard categories are not included yet.
+The 810H transport curves differ from 810G (the composite wheeled vehicle curve was replaced and the common carrier curves start at 5 Hz). The shock and drop values were checked against the 31 January 2019 text of Method 516.8. The tactical and severe tactical drop tables (516.8-X and 516.8-XI), the two-wheeled trailer, propeller aircraft, jet operational, store and shipboard categories are not included yet.
 
 ## Method
 
