@@ -58,7 +58,11 @@
       fields: [{ key: 'mitType', label: 'Test', type: 'select', def: 'general', options: () => [['general', 'General (random, 7.7 Grms)'], ['heli', 'Helicopter (swept sine)']] }] },
     { id: 'func', group: 'Shock & handling', title: 'Operational shock (functional)', desc: 'Shocks the item must survive while working.' },
     { id: 'crash', group: 'Shock & handling', title: 'Crash hazard', desc: 'Mounted where it could injure people if it breaks loose in a crash.' },
-    { id: 'drop', group: 'Shock & handling', title: 'Handled and shipped (transit drop)', desc: 'Drops during loading, unloading and carrying, as transported.' },
+    { id: 'drop', group: 'Shock & handling', title: 'Handled and shipped (transit drop)', desc: 'Drops during loading, unloading and carrying.',
+      fields: [{ key: 'dropSc', label: 'Drop scenario', type: 'select', def: 'logistic', options: () => [
+        ['logistic', 'Logistic transit, by mass and size', 'Logistic (Table 516.8-IX)'],
+        ...D.SHOCK.dropTables.flatMap((t) => t.rows.map((r) => [r.id, `${r.m} m — ${r.scenario}: ${r.cat}`, `${t.name.replace(/ transport drop$/, '')} (${t.ref})`])),
+      ] }] },
     { id: 'bench', group: 'Shock & handling', title: 'Serviced on a workbench', desc: 'Bench handling drops during maintenance.' },
   ];
   const FIELD = {};
@@ -73,7 +77,7 @@
   Object.values(FIELD).forEach((f) => (DEFAULT[f.key] = f.def));
 
   const PRESETS = [
-    { name: 'Rugged laptop / handheld', s: { on: ['truck', 'cwv', 'func', 'drop', 'bench'], mass: 3, dim: 40, orient: 'unknown', platform: 'ground' } },
+    { name: 'Rugged laptop / handheld', s: { on: ['truck', 'cwv', 'func', 'drop', 'bench'], dropSc: 'manCarried', mass: 3, dim: 40, orient: 'unknown', platform: 'ground' } },
     { name: 'Vehicle-mounted computer, 30 kg', s: { on: ['truck', 'cwv', 'func', 'crash', 'drop', 'bench'], mass: 30, dim: 55, orient: 'known', platform: 'ground', cwvKm: 1608 } },
     { name: 'Helicopter avionics LRU', s: { on: ['truck', 'jet', 'heli', 'func', 'crash', 'drop', 'bench'], mass: 8, dim: 45, platform: 'flight', heliAc: 'ah64l', heliLoc: 'general', jetAc: 'c17', jetN: 20 } },
     { name: 'Shelter rack equipment, 150 kg', s: { on: ['truck', 'cwv', 'func', 'drop'], mass: 150, dim: 120, orient: 'known', platform: 'ground', truckOnly: true } },
@@ -92,6 +96,7 @@
     for (const k of Object.keys(DEFAULT)) {
       if (k === 'on' || !q.has(k)) continue;
       const v = q.get(k);
+      if (FIELD[k] && FIELD[k].options && !FIELD[k].options().some(([id]) => id === v)) continue;
       if (typeof DEFAULT[k] === 'number') { const n = parseFloat(v); if (Number.isFinite(n)) state[k] = n; }
       else if (typeof DEFAULT[k] === 'boolean') state[k] = v === '1';
       else state[k] = v;
@@ -122,6 +127,16 @@
     $('#phases').innerHTML = html;
   }
 
+  // Options are [value, name] or [value, name, group]; groups must be contiguous.
+  function optionsHtml(options, value) {
+    let html = '', group;
+    for (const [v, n, g] of options) {
+      if (g !== group) { html += `${group ? '</optgroup>' : ''}${g ? `<optgroup label="${esc(g)}">` : ''}`; group = g; }
+      html += `<option value="${esc(v)}"${String(value) === v ? ' selected' : ''}>${esc(n)}</option>`;
+    }
+    return html + (group ? '</optgroup>' : '');
+  }
+
   function renderPhaseOpts() {
     for (const p of PHASES) {
       const box = $(`.phase[data-id="${p.id}"]`);
@@ -129,11 +144,11 @@
       box.classList.toggle('on', on);
       $('input[data-phase]', box).checked = on;
       const opts = $('.phase-opts', box);
-      if (!on || !p.fields) { opts.innerHTML = ''; opts.hidden = true; continue; }
+      if (!on || !p.fields) { opts.innerHTML = ''; delete opts.dataset.sig; opts.hidden = true; continue; }
       opts.hidden = false;
       const html = p.fields.filter((f) => !f.when || f.when(state)).map((f) => {
         if (f.type === 'select') {
-          return `<label>${esc(f.label)}<select data-key="${f.key}">${f.options().map(([v, n]) => `<option value="${esc(v)}"${String(state[f.key]) === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
+          return `<label>${esc(f.label)}<select data-key="${f.key}">${optionsHtml(f.options(), state[f.key])}</select></label>`;
         }
         return `<label><span class="lt">${esc(f.label)} ${f.unit ? `<span class="u">${esc(f.unit)}</span>` : ''}</span><input type="number" data-key="${f.key}" min="${f.min || 0}" step="${f.step || 'any'}" value="${state[f.key]}"></label>`;
       }).join('');
@@ -235,7 +250,7 @@
       const saw = S.sawtooth.find((r) => r.id === 'crash' + plat);
       shock.push({ id: 'crash', name: 'Crash hazard shock', proc: 'Procedure V', srs, saw, count: S.shocks.crash.label });
     }
-    if (on('drop')) shock.push({ id: 'drop', name: 'Transit drop', proc: 'Procedure IV', drop: M.transitDrop(S, state.mass, state.dim) });
+    if (on('drop')) shock.push({ id: 'drop', name: 'Transit drop', proc: 'Procedure IV', drop: M.dropTest(S, state.dropSc, state.mass, state.dim) });
     if (on('bench')) shock.push({ id: 'bench', name: 'Bench handling', proc: 'Procedure VI' });
 
     return { vib, shock };
@@ -396,11 +411,11 @@
     for (const s of plan.shock) {
       let lvl = '', count = '';
       if (s.saw) { lvl = `${s.srs.peak} g SRS · or ${s.saw.g} g / ${s.saw.ms} ms sawtooth`; count = s.count; }
-      else if (s.drop) { lvl = `${s.drop.cm} cm (${fmt(s.drop.cm / 2.54, 0)} in) drop`; count = s.drop.desc.split('—')[1] ? s.drop.desc.split('—')[1].trim().split(' (')[0] : ''; }
+      else if (s.drop) { lvl = `${s.drop.height} drop`; count = s.drop.count; }
       else { lvl = '100 mm / 45° edge drops'; count = '4 drops per face'; }
       const gMax = Math.max(1, ...plan.shock.filter((x) => x.saw).map((x) => x.saw.g));
-      rows.push(`<tr class="shock-row" data-shock="${s.id}"><td class="left"><div class="test-cell">${s.saw ? V.sparkPulse(s.saw.g, gMax) : '<span class="spark-ph"></span>'}<div><b>${esc(s.name)}</b><small class="ref">Method 516.8, ${esc(s.proc)}</small></div></div></td>
-        <td class="left">Shock</td><td>${esc(lvl)}</td><td class="left">${s.saw ? '± each axis' : s.drop ? 'Faces / edges / corners' : 'Bench edges'}</td><td>—</td><td>—</td><td>${esc(count)}</td></tr>`);
+      rows.push(`<tr class="shock-row" data-shock="${s.id}"><td class="left"><div class="test-cell">${s.saw ? V.sparkPulse(s.saw.g, gMax) : '<span class="spark-ph"></span>'}<div><b>${esc(s.name)}</b><small class="ref">Method 516.8, ${esc(s.proc)}${s.drop ? ', ' + esc(s.drop.ref) + (s.drop.table ? ' — ' + esc(s.drop.row.scenario) : '') : ''}</small></div></div></td>
+        <td class="left">Shock</td><td>${esc(lvl)}</td><td class="left">${s.saw ? '± each axis' : s.drop ? esc(s.drop.orient) : 'Bench edges'}</td><td>—</td><td>—</td><td class="count">${esc(count)}</td></tr>`);
     }
     $('#plan').innerHTML = rows.length ? `<table class="data plan">
       <thead><tr><th class="left">Test</th><th class="left">Type</th><th>Level</th><th class="left">Axes</th><th>Input</th><th>Per axis</th><th>Total</th></tr></thead>
@@ -528,16 +543,40 @@
     }
     const drop = plan.shock.find((s) => s.drop);
     if (drop) {
-      const r = drop.drop;
-      html += `<h3 class="sub-h">Transit drop — ${fmt(state.mass, 1)} kg, ${fmt(state.dim, 0)} cm</h3>
-        <div class="metrics">${metric('Drop height', `${r.cm} cm (${fmt(r.cm / 2.54, 0)} in)`, D.SHOCK.dropSurface) + metric('Mass class', r.mass) + metric('Size class', r.dim)}</div>
-        <p class="drop-desc">${esc(r.desc)}. Test in the transport configuration (packaged or as carried), and check function after the drops.</p>
-        <p class="hint">${esc(D.SHOCK.dropScope)}</p>
-        <details class="sub"><summary>Full transit drop table</summary><div class="table-wrap"><table class="data"><thead><tr><th class="left">Mass (with case)</th><th class="left">Largest dimension</th><th>Height</th><th class="left">Drops</th></tr></thead><tbody>
-        ${D.SHOCK.drop.map((d) => `<tr${d === r ? ' class="hl"' : ''}><td class="left">${esc(d.mass)}</td><td class="left">${esc(d.dim)}</td><td>${d.cm} cm</td><td class="wrap">${esc(d.desc)}</td></tr>`).join('')}</tbody></table></div></details>`;
+      html += drop.drop.table ? tacticalDrop(drop.drop) : logisticDrop(drop.drop);
+      html += dropTables(drop.drop.row);
     }
     if (plan.shock.some((s) => s.id === 'bench')) html += `<h3 class="sub-h">Bench handling</h3><p class="drop-desc">${esc(D.SHOCK.bench)}</p>`;
     $('#shock').innerHTML = html;
+  }
+
+  function logisticDrop(d) {
+    const r = d.row;
+    return `<h3 class="sub-h">Transit drop — ${fmt(state.mass, 1)} kg, ${fmt(state.dim, 0)} cm</h3>
+      <div class="metrics">${metric('Drop height', d.height, D.SHOCK.dropSurface) + metric('Drops', d.count, d.orient) + metric('Mass class', r.mass) + metric('Size class', r.dim)}</div>
+      <p class="drop-desc">${esc(r.desc)}. Test in the transport configuration (packaged or as carried), and check function after the drops.</p>
+      <p class="hint">${esc(D.SHOCK.dropScope)}</p>`;
+  }
+
+  const DROP_SURFACE = { steel: 'Steel backed by concrete', concrete: 'Concrete' };
+  function tacticalDrop(d) {
+    const r = d.row;
+    const plate = d.plateCm ? `steel ≥ ${d.plateCm} cm thick, Brinell ≥ 200` : r.surface === 'steel' ? 'default surface' : '';
+    const sides = D.SHOCK.dropOrientations.filter((o) => o.n <= d.drops);
+    return `<h3 class="sub-h">${esc(d.table.name)} — ${esc(r.scenario)} <small>${esc(d.ref)}</small></h3>
+      <div class="metrics">${metric('Drop height', d.height, `impact at ${r.v} m/s (${r.fps} ft/s)`) + metric('Drops', d.count, d.orient)
+        + metric('Test items', `at least ${d.items}`, `no more than ${D.SHOCK.dropMaxPerItem} drops per item`) + metric('Impact surface', DROP_SURFACE[r.surface], plate)}</div>
+      <p class="drop-desc"><b>${esc(r.cat)}.</b> Configuration: ${esc(r.config.charAt(0).toLowerCase() + r.config.slice(1))}. ${sides.length > 1 ? 'One drop in each orientation' : 'Orientation'}: ${esc(sides.map((o) => o.box.charAt(0).toLowerCase() + o.box.slice(1)).join(', '))}. For a cylindrical item: ${esc(sides.map((o) => o.cyl.charAt(0).toLowerCase() + o.cyl.slice(1)).join(', '))} (Table 516.8-XII).</p>
+      <p class="hint">${esc(d.table.scope)}</p>
+      <details class="sub"><summary>Notes for this scenario</summary><ul class="advice">${d.notes.map((n) => `<li><b>Note ${n.n}:</b> ${esc(n.text)}</li>`).join('')}</ul></details>`;
+  }
+
+  function dropTables(current) {
+    const hl = (r) => (r === current ? ' class="hl"' : '');
+    return `<details class="sub"><summary>Logistic transit drop table (516.8-IX)</summary><div class="table-wrap"><table class="data"><thead><tr><th class="left">Mass (with case)</th><th class="left">Largest dimension</th><th>Height</th><th class="left">Drops</th></tr></thead><tbody>
+      ${D.SHOCK.drop.map((d) => `<tr${hl(d)}><td class="left">${esc(d.mass)}</td><td class="left">${esc(d.dim)}</td><td>${d.cm} cm</td><td class="wrap">${esc(d.desc)}</td></tr>`).join('')}</tbody></table></div></details>`
+      + D.SHOCK.dropTables.map((t) => `<details class="sub"><summary>${esc(t.name)} table (${esc(t.ref.replace('Table ', ''))})</summary><div class="table-wrap"><table class="data drop-table"><thead><tr><th class="left">Scenario</th><th>Height</th><th class="left">Configuration</th><th>Drops</th><th class="left">Orientation</th><th class="left">Surface</th></tr></thead><tbody>
+      ${t.rows.map((r) => `<tr${hl(r)}><td class="wrap"><b>${esc(r.scenario)}</b><small class="ref">${esc(r.cat)}</small></td><td>${r.m} m (${r.ft} ft)<small class="ref">${r.v} m/s</small></td><td class="wrap">${esc(r.config)}</td><td>${r.min ? 'min. ' : ''}${r.drops}</td><td class="wrap">${esc(r.orient)}</td><td class="wrap">${DROP_SURFACE[r.surface]}</td></tr>`).join('')}</tbody></table></div></details>`).join('');
   }
 
   function pulseSvg(saws) {
