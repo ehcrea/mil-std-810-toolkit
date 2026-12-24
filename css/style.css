@@ -432,6 +432,8 @@ table.data td.left, table.data th.left { text-align: left; }
 .pulse-wrap .grid { stroke: var(--grid); }
 .pulse-wrap .tick, .pulse-wrap .axis-title { fill: var(--text-3); font-size: 11px; }
 .drop-desc { margin: 8px 0; color: var(--text-2); }
+table.data.drop-table td.wrap { min-width: 105px; }
+table.data.plan tr td.count:last-child { white-space: normal; min-width: 110px; }
 
 .psd-tool { display: grid; grid-template-columns: minmax(200px, 300px) 1fr; gap: 14px; }
 .psd-tool textarea { width: 100%; font: 13px/1.5 var(--mono); color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: 7px; padding: 8px; resize: vertical; }

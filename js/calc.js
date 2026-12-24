@@ -201,6 +201,26 @@
     return SHOCK.drop.find((r) => fits(r) && dimCm < r.dimMax) || SHOCK.drop[SHOCK.drop.length - 1];
   }
 
+  // Procedure IV drop test for a scenario: 'logistic' (Table 516.8-IX, by mass
+  // and size) or a row id of Table 516.8-X / XI. Unknown ids give 'logistic'.
+  // `items` is the fewest test items allowed (at most 2 drops each in X and XI).
+  function dropTest(SHOCK, scenario, massKg, dimCm) {
+    for (const table of SHOCK.dropTables) {
+      const row = table.rows.find((r) => r.id === scenario);
+      if (!row) continue;
+      return {
+        id: row.id, table, row, ref: table.ref, height: `${row.m} m (${row.ft} ft)`, short: `${row.m} m`,
+        drops: row.drops, count: `${row.min ? 'min. ' : ''}${row.drops} drop${row.drops > 1 ? 's' : ''}`, orient: row.orient,
+        items: Math.ceil(row.drops / SHOCK.dropMaxPerItem), notes: row.notes.map((n) => ({ n, text: table.notes[n] })),
+        // Note 8 of Table 516.8-X only.
+        plateCm: table.id === 'X' && row.surface === 'steel' ? (massKg < 454 ? 2.5 : 7.6) : null,
+      };
+    }
+    const row = transitDrop(SHOCK, massKg, dimCm);
+    return { id: 'logistic', table: null, row, ref: 'Table 516.8-IX', height: `${row.cm} cm (${Math.round(row.cm / 2.54)} in)`, short: `${row.cm} cm`,
+      drops: row.drops, count: `${row.drops} drops`, orient: row.orient, items: 1, notes: [], plateCm: null };
+  }
+
   // ---- Duration for distance-based profiles ----
   function profileMinutes(prof, qty) {
     const d = prof.duration;
@@ -304,6 +324,6 @@
     cumulative, synth, fft, rng,
     G0, slopeDb, segArea, grms, psdAt, psdStats, withSlopes, scalePsd,
     sineMotion, heliMitAmp, heliTones, helicopter, compress, timeForLevel,
-    shakerCheck, pulse, transitDrop, profileMinutes,
+    shakerCheck, pulse, transitDrop, dropTest, profileMinutes,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

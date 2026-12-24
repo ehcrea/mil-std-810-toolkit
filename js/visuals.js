@@ -46,7 +46,7 @@
         if (!t) continue;
         if (t.level) out.push(fmt(t.level, 2) + ' Grms');
         else if (t.saw) { const prev = out.findIndex((x) => / g shock$/.test(x)); if (prev >= 0) out[prev] = out[prev].replace(' g shock', ' / ' + t.saw.g + ' g shock'); else out.push(t.saw.g + ' g shock'); }
-        else if (t.drop) out.push(t.drop.cm + ' cm drop');
+        else if (t.drop) out.push(t.drop.short + ' drop');
         else if (t.id === 'bench') out.push('bench drops');
         else if (t.id === 'loose') out.push('bounce');
         else if (t.id === 'mitHeli') out.push('swept sine');

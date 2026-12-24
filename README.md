@@ -8,7 +8,7 @@ A browser-based tool that turns a product's **life cycle** into a starting **MIL
 - A **profile viewer** with a log-log ASD chart (per axis or unknown-orientation envelope), breakpoint table with slopes, Grms, velocity and 3σ displacement, and **CSV export** for a vibration controller
 - **Helicopter sine-on-random** (Category 14): tones f1…f4 from the rotor table or a custom rotor, amplitude laws for general, instrument panel, external stores and drive-system locations, and duration scaling from flight hours with the 0.5 h minimum and fatigue-equivalent level reduction
 - A **shaker check**: force, stroke and velocity against your shaker's ratings
-- **Shock and drop**: default SRS levels and terminal-peak sawtooth alternatives with ΔV, the transit drop height and drop set from mass and size, and bench handling
+- **Shock and drop**: default SRS levels and terminal-peak sawtooth alternatives with ΔV, the transit drop height, count and orientations (logistic by mass and size, or a tactical / severe tactical scenario such as unpackaged man-carried equipment), and bench handling
 - A **PSD calculator** for any breakpoint table (Grms, velocity, displacement, dB scaling) and a **test-time compression** calculator (Annex A, m = 7.5 random, m = 6 sine)
 
 Version 1.1 adds a more visual, hands-on layer:
@@ -38,9 +38,12 @@ Light and dark themes, printable to PDF, installable to a phone's home screen, a
 | Shock: default SRS and effective durations | Method 516.8, Procedures I and V, Figure 516.8-2 / Table 516.8-III | — |
 | Shock: terminal-peak sawtooth pulses | Procedure I, Table 516.8-IV; Procedure V, Table 516.8-XIII | — |
 | Logistic transit drop | Procedure IV, Table 516.8-IX | — |
+| Tactical transport drop (6 scenarios) | Procedure IV, Table 516.8-X | — |
+| Severe tactical transport drop (6 scenarios) | Procedure IV, Table 516.8-XI | — |
+| Standard drop orientations | Procedure IV, Table 516.8-XII | — |
 | Bench handling | Procedure VI, paragraph 4.6.7 | — |
 
-The 810H transport curves differ from 810G (the composite wheeled vehicle curve was replaced and the common carrier curves start at 5 Hz). The shock and drop values were checked against the 31 January 2019 text of Method 516.8. The tactical and severe tactical drop tables (516.8-X and 516.8-XI), the two-wheeled trailer, propeller aircraft, jet operational, store and shipboard categories are not included yet.
+The 810H transport curves differ from 810G (the composite wheeled vehicle curve was replaced and the common carrier curves start at 5 Hz). The shock and drop values were checked against the 31 January 2019 text of Method 516.8. The two-wheeled trailer, propeller aircraft, jet operational, store and shipboard categories are not included yet.
 
 ## Method
 

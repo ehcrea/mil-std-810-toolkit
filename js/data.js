@@ -222,16 +222,75 @@
     // transported). The mass classes include their upper limit, except the first
     // ("under 45.4 kg"). 90.8 kg is in two classes; the higher drop is used.
     drop: [
-      { maxKg: 45.4, dimMax: 91, cm: 122, desc: 'Each face, edge and corner — 26 drops (may be split over up to 5 test items)', mass: 'Under 45.4 kg (100 lb), manpacked or man-portable', dim: 'Under 91 cm (36 in)' },
-      { maxKg: 45.4, dimMax: Infinity, cm: 76, desc: 'Each face, edge and corner — 26 drops (may be split over up to 5 test items)', mass: 'Under 45.4 kg (100 lb), manpacked or man-portable', dim: '91 cm (36 in) and over' },
-      { maxKg: 90.8, incl: true, dimMax: 91, cm: 76, desc: 'Each corner — 8 drops', mass: '45.4–90.8 kg (100–200 lb)', dim: 'Under 91 cm (36 in)' },
-      { maxKg: 90.8, incl: true, dimMax: Infinity, cm: 61, desc: 'Each corner — 8 drops', mass: '45.4–90.8 kg (100–200 lb)', dim: '91 cm (36 in) and over' },
-      { maxKg: 454, incl: true, dimMax: 91, cm: 61, desc: 'Each corner — 8 drops', mass: '90.8–454 kg (200–1000 lb)', dim: 'Under 91 cm (36 in)' },
-      { maxKg: 454, incl: true, dimMax: Infinity, cm: 61, desc: 'Each corner — 8 drops (longest side parallel to the floor, one end supported with one corner on a 13 cm block and the other on a 30 cm block; raise the lowest unsupported corner of the opposite end to the drop height and let it fall)', mass: '90.8–454 kg (200–1000 lb)', dim: '91 cm (36 in) and over' },
-      { maxKg: Infinity, dimMax: Infinity, cm: 46, desc: 'Each bottom edge, then the bottom face or skids — 5 drops (edgewise drops with the opposite base edge on a 13–15 cm sill; for shelters without shock-attenuated skids the height may be reduced to 15 cm with a 10 cm sill)', mass: 'Over 454 kg (1000 lb)', dim: 'No limit' },
+      { maxKg: 45.4, dimMax: 91, cm: 122, drops: 26, orient: 'Faces, edges and corners', desc: 'Each face, edge and corner — 26 drops (may be split over up to 5 test items)', mass: 'Under 45.4 kg (100 lb), manpacked or man-portable', dim: 'Under 91 cm (36 in)' },
+      { maxKg: 45.4, dimMax: Infinity, cm: 76, drops: 26, orient: 'Faces, edges and corners', desc: 'Each face, edge and corner — 26 drops (may be split over up to 5 test items)', mass: 'Under 45.4 kg (100 lb), manpacked or man-portable', dim: '91 cm (36 in) and over' },
+      { maxKg: 90.8, incl: true, dimMax: 91, cm: 76, drops: 8, orient: 'Corners', desc: 'Each corner — 8 drops', mass: '45.4–90.8 kg (100–200 lb)', dim: 'Under 91 cm (36 in)' },
+      { maxKg: 90.8, incl: true, dimMax: Infinity, cm: 61, drops: 8, orient: 'Corners', desc: 'Each corner — 8 drops', mass: '45.4–90.8 kg (100–200 lb)', dim: '91 cm (36 in) and over' },
+      { maxKg: 454, incl: true, dimMax: 91, cm: 61, drops: 8, orient: 'Corners', desc: 'Each corner — 8 drops', mass: '90.8–454 kg (200–1000 lb)', dim: 'Under 91 cm (36 in)' },
+      { maxKg: 454, incl: true, dimMax: Infinity, cm: 61, drops: 8, orient: 'Corners', desc: 'Each corner — 8 drops (longest side parallel to the floor, one end supported with one corner on a 13 cm block and the other on a 30 cm block; raise the lowest unsupported corner of the opposite end to the drop height and let it fall)', mass: '90.8–454 kg (200–1000 lb)', dim: '91 cm (36 in) and over' },
+      { maxKg: Infinity, dimMax: Infinity, cm: 46, drops: 5, orient: 'Bottom edges, then bottom face or skids', desc: 'Each bottom edge, then the bottom face or skids — 5 drops (edgewise drops with the opposite base edge on a 13–15 cm sill; for shelters without shock-attenuated skids the height may be reduced to 15 cm with a 10 cm sill)', mass: 'Over 454 kg (1000 lb)', dim: 'No limit' },
     ],
     dropSurface: 'onto steel backed by concrete (default surface)',
-    dropScope: 'These are the logistic transit drops (Table 516.8-IX). Tactical transport and handling have their own, higher drops in Tables 516.8-X and 516.8-XI, for example 1.5 m for unpackaged infantry and man-carried equipment. They are not included here.',
+    dropScope: 'These are the logistic transit drops (Table 516.8-IX): non-tactical shipping, by mass and size. If the item is also handled, carried, slung or air-dropped in the field, select the matching scenario from Table 516.8-X (tactical) or 516.8-XI (severe tactical) under “Handled and shipped”. One scenario is shown at a time: test every one that is in the life cycle.',
+    // Tables 516.8-X and 516.8-XI, Procedure IV tactical and severe tactical
+    // transport drops. Heights and velocities as printed (m, ft, m/s, ft/s).
+    // `min` marks "(minimum of 3)". `notes` are the printed note numbers that
+    // apply to the row, including those on the column headings.
+    dropMaxPerItem: 2,
+    dropTables: [
+      {
+        id: 'X', ref: 'Table 516.8-X', name: 'Tactical transport drop',
+        scope: 'Table 516.8-X covers tactical transport beyond the theatre storage area. By default the item must meet all its performance requirements after the drops. One scenario is shown at a time: test every one that is in the life cycle, and the logistic drops (Table 516.8-IX) for shipping to the depot.',
+        rows: [
+          { id: 'ship', scenario: 'Ship transport', cat: 'Storage and transport to theatre storage area, transport by ship', v: 5.4, fps: 17.7, m: 1.5, ft: 5, config: 'Packaged', drops: 3, min: true, orient: 'Flat bottom and two faces', surface: 'steel', notes: [1, 3, 4, 6, 7, 8] },
+          { id: 'manCarried', scenario: 'Unpackaged handling', cat: 'Infantry and man-carried equipment', v: 5.4, fps: 17.7, m: 1.5, ft: 5, config: 'Unpackaged', drops: 5, orient: 'Flat bottom, two faces and two edges', surface: 'steel', notes: [1, 3, 4, 5, 7, 8] },
+          { id: 'packaged', scenario: 'Packaged handling', cat: 'Loading and offloading from side of transport vehicle; transport by truck, forklift and helicopter', v: 6.4, fps: 21, m: 2.1, ft: 7, config: 'Packaged', drops: 5, orient: 'Flat bottom, two faces and two edges', surface: 'steel', notes: [1, 3, 4, 5, 6, 7, 8] },
+          { id: 'heliSlung', scenario: 'Helicopter', cat: 'Underslung load, quick release onto land or ship', v: 6.4, fps: 21, m: 2.1, ft: 7, config: 'Packaged', drops: 1, orient: 'Flat bottom', surface: 'steel', notes: [1, 3, 6, 7, 8] },
+          // Note 2 is printed on the low velocity row only, but its text covers
+          // all simulated parachute drops.
+          { id: 'paraLow', scenario: 'Parachute drop', cat: 'Low velocity drop', v: 8.7, fps: 28.5, m: 3.8, ft: 12.6, config: 'Packaged with the honeycomb or other shock absorbing system used in delivery', drops: 1, orient: 'Flat bottom', surface: 'concrete', notes: [1, 2, 3] },
+          { id: 'paraHigh', scenario: 'Parachute drop', cat: 'High velocity drop', v: 27.3, fps: 90, m: 38.1, ft: 125, config: 'Packaged with the honeycomb or other shock absorbing system used in delivery', drops: 1, orient: 'Flat bottom', surface: 'concrete', notes: [1, 2, 3] },
+        ],
+        notes: {
+          1: 'The test does not cover all credible accidents or severe mishandling. Where another line of the table or another phase of service gives a greater drop height, use the higher value.',
+          2: 'The heights simulate parachute drops and may not cover effects of high wind. Consider other drop heights and impact angles; a drop from an aircraft may be required for airdrop certification.',
+          3: 'Provide enough test items to test each specified orientation, with no more than 2 drops per item. Consider other orientations if they are expected to do more damage.',
+          4: 'For munitions, the two faces are the forward and aft ends.',
+          5: 'For munitions, the two edges are at 45° on the forward and aft ends.',
+          6: 'Test unpackaged if the LCEP or test plan requires it.',
+          7: 'Steel backed by concrete is the default surface. Concrete, or 5 cm (2 in) plywood backed by concrete, may be used if (a) it represents the most severe service conditions or (b) the compressive strength of the surface is shown to be greater than that of the impact points of the item. The shorter shock on steel may not excite all resonant modes of the item.',
+          8: 'The steel must have a Brinell hardness of at least 200 and be at least 2.5 cm (1 in) thick for items under 454 kg (1000 lb), otherwise at least 7.6 cm (3 in).',
+        },
+      },
+      {
+        id: 'XI', ref: 'Table 516.8-XI', name: 'Severe tactical transport drop',
+        scope: 'Table 516.8-XI is a safety test for severe drops: the item passes if it does not explode, burn, or spread propellant or explosive material as a result of the drop, dragging or removal for disposal. It does not have to work afterwards. One scenario is shown at a time: test every one that is in the life cycle.',
+        rows: [
+          { id: 'sevHeli', scenario: 'Helicopter', cat: 'External carriage on helicopter', v: 6.4, fps: 21, m: 2.1, ft: 7, config: 'Unpackaged', drops: 5, orient: 'Flat bottom, two faces and two edges', surface: 'steel', notes: [2, 3, 4, 5] },
+          { id: 'sevLand', scenario: 'Military land vehicles', cat: 'Includes weapons loading and offloading', v: 7.7, fps: 25.3, m: 3.05, ft: 10, config: 'Unpackaged', drops: 5, orient: 'Flat bottom, two faces and two edges', surface: 'steel', notes: [2, 3, 4, 5] },
+          { id: 'sevAircraft', scenario: 'Aircraft', cat: 'External carriage on fixed wing aircraft', v: 7.7, fps: 25.3, m: 3.05, ft: 10, config: 'Unpackaged', drops: 5, orient: 'Flat bottom, two faces and two edges', surface: 'steel', notes: [2, 3, 4, 5] },
+          { id: 'sevCrane', scenario: 'Crane', cat: 'Accidental crane drop', v: 15.5, fps: 50.9, m: 12.2, ft: 40, config: 'Packaged', drops: 5, orient: 'Flat bottom, two faces and two edges', surface: 'steel', notes: [1, 2, 3, 4, 5] },
+          { id: 'sevShip', scenario: 'Ship transport', cat: 'Shipboard loading', v: 15.5, fps: 50.9, m: 12.2, ft: 40, config: 'Packaged', drops: 3, min: true, orient: 'Flat bottom and two faces', surface: 'steel', notes: [1, 2, 4, 5] },
+          { id: 'sevCarrier', scenario: 'Ship, aircraft carrier', cat: 'Shipboard loading and handling', v: 22.1, fps: 72.5, m: 25, ft: 82, config: 'Packaged', drops: 5, orient: 'Flat bottom, two faces and two edges', surface: 'steel', notes: [1, 2, 3, 4, 5] },
+        ],
+        notes: {
+          1: 'Test unpackaged if the LCEP or test plan requires it.',
+          2: 'For munitions, the two faces are the forward and aft ends.',
+          3: 'For munitions, the two edges are at 45° on the forward and aft ends.',
+          4: 'Provide enough test items to test each specified orientation, with no more than 2 drops per item. Consider other orientations if they are expected to do more damage.',
+          5: 'Steel backed by concrete is the default surface. Concrete, or 5 cm (2 in) plywood backed by concrete, may be used if (a) it represents the most severe service conditions or (b) the compressive strength of the surface is shown to be greater than that of the impact points of the item. The shorter shock on steel may not excite all resonant modes of the item.',
+        },
+      },
+    ],
+    // Table 516.8-XII, standard drop orientations, in the order of the table.
+    // `n` is the number of drops of the Tables X / XI set that includes it.
+    dropOrientations: [
+      { n: 1, box: 'Flat bottom', cyl: 'Horizontal (side 1)' },
+      { n: 3, box: 'Face 1 (left end)', cyl: 'Face 1 (forward end / top)' },
+      { n: 3, box: 'Face 2 (right end)', cyl: 'Face 2 (aft end / bottom)' },
+      { n: 5, box: 'Edge 1 (bottom right end edge)', cyl: 'Edge 1 (aft end bottom edge, 45°)' },
+      { n: 5, box: 'Edge 2 (top left edge)', cyl: 'Edge 2 (forward end top edge, 45°)' },
+    ],
     bench: 'Raise one edge 100 mm (4 in) above a solid wooden bench top (≥ 4.25 cm thick), or until the chassis is at 45°, or to just below the point of balance, whichever comes first, and let it fall. Repeat with the other practical edges as pivots, for four drops in total on each face the item could be placed on during servicing.',
   };
 

@@ -93,6 +93,43 @@ ok(td(10, 50) === 122 && td(10, 100) === 76 && td(60, 50) === 76 && td(60, 100) 
 const drops = (kg, cm) => Number(/— (\d+) drops/.exec(M.transitDrop(D.SHOCK, kg, cm).desc)[1]);
 ok(drops(10, 50) === 26 && drops(10, 100) === 26 && drops(60, 50) === 8 && drops(200, 50) === 8 && drops(200, 200) === 8 && drops(800, 50) === 5, 'transit drop counts');
 ok(td(45.4, 50) === 76 && td(90.8, 50) === 76 && td(454, 200) === 61 && td(454.1, 200) === 46, 'transit drop mass limits');
+ok(D.SHOCK.drop.every((r) => r.drops === Number(/— (\d+) drops/.exec(r.desc)[1])), 'transit drop counts match the text');
+// Tables 516.8-X and XI: id, height (m, ft), velocity (m/s, ft/s), drops ("3+" = minimum of 3), configuration, surface.
+const TABLES = {
+  X: ['ship 1.5 5 5.4 17.7 3+ P steel', 'manCarried 1.5 5 5.4 17.7 5 U steel', 'packaged 2.1 7 6.4 21 5 P steel', 'heliSlung 2.1 7 6.4 21 1 P steel', 'paraLow 3.8 12.6 8.7 28.5 1 P concrete', 'paraHigh 38.1 125 27.3 90 1 P concrete'],
+  XI: ['sevHeli 2.1 7 6.4 21 5 U steel', 'sevLand 3.05 10 7.7 25.3 5 U steel', 'sevAircraft 3.05 10 7.7 25.3 5 U steel', 'sevCrane 12.2 40 15.5 50.9 5 P steel', 'sevShip 12.2 40 15.5 50.9 3+ P steel', 'sevCarrier 25 82 22.1 72.5 5 P steel'],
+};
+const ORIENT = { 1: 'Flat bottom', 3: 'Flat bottom and two faces', 5: 'Flat bottom, two faces and two edges' };
+ok(D.SHOCK.dropTables.map((t) => t.id).join() === 'X,XI', 'tactical drop tables present');
+for (const t of D.SHOCK.dropTables) {
+  const got = t.rows.map((r) => `${r.id} ${r.m} ${r.ft} ${r.v} ${r.fps} ${r.drops}${r.min ? '+' : ''} ${r.config[0]} ${r.surface}`);
+  ok(got.join('|') === TABLES[t.id].join('|'), `Table 516.8-${t.id} rows`);
+  for (const r of t.rows) {
+    // The printed velocity is the free-fall velocity from the printed height.
+    ok(near(r.v, Math.sqrt(2 * M.G0 * r.m), 0.01), `${r.id}: impact velocity matches the height`);
+    ok(near(r.m, r.ft * 0.3048, 0.02), `${r.id}: metres match feet`);
+    ok(near(r.v, r.fps * 0.3048, 0.01), `${r.id}: m/s match ft/s`);
+    ok(r.orient === ORIENT[r.drops] && D.SHOCK.dropOrientations.filter((o) => o.n <= r.drops).length === r.drops, `${r.id}: one orientation per drop`);
+    ok(r.notes.every((n) => t.notes[n]), `${r.id}: notes exist`);
+    ok(r.notes.some((n) => /no more than 2 drops per item/.test(t.notes[n])), `${r.id}: at most 2 drops per item`);
+    ok(M.dropTest(D.SHOCK, r.id, 3, 40).row === r, `${r.id}: selected by id`);
+  }
+}
+const ids = D.SHOCK.dropTables.flatMap((t) => t.rows.map((r) => r.id));
+ok(new Set(ids).size === ids.length && !ids.includes('logistic'), 'drop scenario ids are unique');
+const man = M.dropTest(D.SHOCK, 'manCarried', 3, 40);
+ok(man.height === '1.5 m (5 ft)' && man.count === '5 drops' && man.items === 3 && man.row.config === 'Unpackaged' && man.ref === 'Table 516.8-X', 'man-carried drop: 1.5 m, 5 drops, 3 items');
+ok(M.dropTest(D.SHOCK, 'ship', 3, 40).count === 'min. 3 drops' && M.dropTest(D.SHOCK, 'ship', 3, 40).items === 2 && M.dropTest(D.SHOCK, 'heliSlung', 3, 40).count === '1 drop', 'minimum and single drop labels');
+const plate = (id, kg) => M.dropTest(D.SHOCK, id, kg, 40).plateCm;
+ok(plate('ship', 453.9) === 2.5 && plate('ship', 454) === 7.6 && plate('paraLow', 10) === null && plate('sevCrane', 10) === null, 'steel plate thickness (Table 516.8-X note 8)');
+for (const sc of ['logistic', undefined, 'nonsense']) {
+  const l = M.dropTest(D.SHOCK, sc, 10, 50);
+  ok(l.id === 'logistic' && l.height === '122 cm (48 in)' && l.count === '26 drops' && l.ref === 'Table 516.8-IX', `drop scenario ${sc} -> logistic`);
+}
+ok(M.dropTest(D.SHOCK, 'logistic', 60, 50).orient === 'Corners', 'logistic 45–91 kg: corner drops');
+// The laptop / handheld example uses the unpackaged man-carried scenario.
+const appSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'app.js'), 'utf8');
+ok(/name: 'Rugged laptop \/ handheld'.*dropSc: 'manCarried'/.test(appSrc), 'laptop example: man-carried drop');
 // Table 516.8-III: Te = 2.5 / fmin, TE = 2 / Fco.
 for (const r of D.SHOCK.srs) ok(r.te === 2500 / D.SHOCK.fmin && r.tE === Math.round(2000 / r.fx), `${r.id}: effective durations`);
 // Tables 516.8-III, IV and XIII agree on the peak of each test.
