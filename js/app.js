@@ -225,15 +225,15 @@
     // Shock
     const S = D.SHOCK, plat = state.platform === 'flight' ? 'Flight' : 'Ground';
     if (on('func')) {
-      const srs = S.srs.find((r) => r.id === 'func' + plat);
+      const srs = { ...S.srs.find((r) => r.id === 'func' + plat) };
       const saw = { ...S.sawtooth.find((r) => r.id === 'func' + plat) };
-      if (plat === 'Ground' && state.truckOnly) saw.g = 20;
-      shock.push({ id: 'func', name: 'Functional shock', proc: 'Procedure I', srs, saw, count: '18 shocks (3 each direction × 3 axes)' });
+      if (plat === 'Ground' && state.truckOnly) srs.peak = saw.g = S.truckOnlyPeak;
+      shock.push({ id: 'func', name: 'Functional shock', proc: 'Procedure I', srs, saw, count: S.shocks.func.label });
     }
     if (on('crash')) {
       const srs = S.srs.find((r) => r.id === 'crash' + plat);
       const saw = S.sawtooth.find((r) => r.id === 'crash' + plat);
-      shock.push({ id: 'crash', name: 'Crash hazard shock', proc: 'Procedure V', srs, saw, count: '18 shocks (3 each direction × 3 axes)' });
+      shock.push({ id: 'crash', name: 'Crash hazard shock', proc: 'Procedure V', srs, saw, count: S.shocks.crash.label });
     }
     if (on('drop')) shock.push({ id: 'drop', name: 'Transit drop', proc: 'Procedure IV', drop: M.transitDrop(S, state.mass, state.dim) });
     if (on('bench')) shock.push({ id: 'bench', name: 'Bench handling', proc: 'Procedure VI' });
@@ -375,7 +375,7 @@
     if (!state.on.length) out.push(['info', 'Tick at least one life-cycle phase to build a test plan.']);
     if (on('mit') && state.on.some((id) => ['truck', 'cwv', 'jet', 'heli'].includes(id))) out.push(['warn', 'Minimum integrity is meant for unknown environments. With tailored transport or operating profiles selected it is usually redundant.']);
     if (on('mit') && state.mass > 36) out.push(['warn', 'Minimum integrity tests are limited to about 36 kg (80 lb). Test larger materiel as subassemblies.']);
-    if (on('crash') && state.platform === 'flight' && state.mass >= 136) out.push(['info', 'The 40 g / 11 ms crash hazard pulse is recommended for materiel under 136 kg (300 lb) that is not shock-mounted.']);
+    if ((on('func') || on('crash')) && state.mass > 136) out.push(['info', D.SHOCK.halfSine]);
     if (on('heli') && state.heliHours * D.HELI.baseHours / D.HELI.lifeHours < D.HELI.minHours) out.push(['info', 'Short helicopter life: the 0.5 h per axis minimum governs, so the levels are reduced by the fatigue relation (sine m = 6, random m = 7.5).']);
     if (state.orient === 'unknown' && (on('truck') || on('cwv'))) out.push(['info', 'Unknown orientation: the envelope curve is applied in all three axes.']);
     const box = $('#issues');
@@ -395,9 +395,9 @@
     }
     for (const s of plan.shock) {
       let lvl = '', count = '';
-      if (s.saw) { lvl = `${s.srs.peak} g SRS · or ${s.saw.g} g / ${s.saw.ms} ms sawtooth`; count = '18 shocks'; }
+      if (s.saw) { lvl = `${s.srs.peak} g SRS · or ${s.saw.g} g / ${s.saw.ms} ms sawtooth`; count = s.count; }
       else if (s.drop) { lvl = `${s.drop.cm} cm (${fmt(s.drop.cm / 2.54, 0)} in) drop`; count = s.drop.desc.split('—')[1] ? s.drop.desc.split('—')[1].trim().split(' (')[0] : ''; }
-      else { lvl = '100 mm / 45° edge drops'; count = '4 per edge'; }
+      else { lvl = '100 mm / 45° edge drops'; count = '4 drops per face'; }
       const gMax = Math.max(1, ...plan.shock.filter((x) => x.saw).map((x) => x.saw.g));
       rows.push(`<tr class="shock-row" data-shock="${s.id}"><td class="left"><div class="test-cell">${s.saw ? V.sparkPulse(s.saw.g, gMax) : '<span class="spark-ph"></span>'}<div><b>${esc(s.name)}</b><small class="ref">Method 516.8, ${esc(s.proc)}</small></div></div></td>
         <td class="left">Shock</td><td>${esc(lvl)}</td><td class="left">${s.saw ? '± each axis' : s.drop ? 'Faces / edges / corners' : 'Bench edges'}</td><td>—</td><td>—</td><td>${esc(count)}</td></tr>`);
@@ -518,20 +518,21 @@
     let html = '';
     const pulses = plan.shock.filter((s) => s.saw);
     if (pulses.length) {
-      html += `<div class="table-wrap"><table class="data"><thead><tr><th class="left">Test</th><th>SRS peak</th><th>T<sub>e</sub> (ms)</th><th>Crossover (Hz)</th><th>Sawtooth</th><th>ΔV (m/s)</th><th>Equiv. drop</th></tr></thead><tbody>`;
+      html += `<div class="table-wrap"><table class="data"><thead><tr><th class="left">Test</th><th>SRS peak</th><th>T<sub>e</sub> (ms)</th><th>T<sub>E</sub> (ms)</th><th>Crossover (Hz)</th><th>Sawtooth</th><th>ΔV (m/s)</th><th>Equiv. drop</th></tr></thead><tbody>`;
       for (const s of pulses) {
         const p = M.pulse({ shape: 'sawtooth', g: s.saw.g, ms: s.saw.ms });
-        html += `<tr><td class="left"><b>${esc(s.name)}</b><small class="ref">${esc(s.proc)} · ${esc(s.srs.who)}</small></td><td>${s.srs.peak} g</td><td>${esc(s.srs.te)}</td><td>${s.srs.fx}</td><td>${s.saw.g} g / ${s.saw.ms} ms</td><td>${fmt(p.dv, 2)}</td><td>${fmt(p.dropEq * 100, 1)} cm</td></tr>`;
+        html += `<tr><td class="left"><b>${esc(s.name)}</b><small class="ref">${esc(s.proc)} · ${esc(s.srs.who)}</small></td><td>${s.srs.peak} g</td><td>${s.srs.te}</td><td>${s.srs.tE}</td><td>${s.srs.fx}</td><td>${s.saw.g} g / ${s.saw.ms} ms</td><td>${fmt(p.dv, 2)}</td><td>${fmt(p.dropEq * 100, 1)} cm</td></tr>`;
       }
       html += `</tbody></table></div><div class="pulse-wrap">${pulseSvg(pulses.map((s) => s.saw))}</div>
-        <p class="hint">Prefer the SRS (from measured data or the default levels above). Use the terminal-peak sawtooth when the equipment cannot reproduce an SRS. ${esc(D.SHOCK.shocksPerAxis)} ${pulses.some((s) => s.saw.note) ? esc(pulses.filter((s) => s.saw.note).map((s) => s.saw.note).join(' ')) : ''}${state.platform === 'ground' && state.truckOnly ? ' Functional level set to 20 g for truck / semi-trailer mounting.' : ''}</p>`;
+        <p class="hint">Prefer the SRS (from measured data or the default levels above). Use the terminal-peak sawtooth when the equipment cannot reproduce an SRS. T<sub>e</sub> is the overall shock duration for an SRS starting at ${D.SHOCK.fmin} Hz, T<sub>E</sub> the longest time the energy may be concentrated in. ${esc(pulses.map((s) => D.SHOCK.shocks[s.id].desc).join(' '))} ${esc(D.SHOCK.halfSine)}${state.platform === 'ground' && state.truckOnly ? ' Functional level (SRS and sawtooth) set to 20 g for truck / semi-trailer mounting.' : ''}</p>`;
     }
     const drop = plan.shock.find((s) => s.drop);
     if (drop) {
       const r = drop.drop;
       html += `<h3 class="sub-h">Transit drop — ${fmt(state.mass, 1)} kg, ${fmt(state.dim, 0)} cm</h3>
-        <div class="metrics">${metric('Drop height', `${r.cm} cm (${fmt(r.cm / 2.54, 0)} in)`, 'onto the impact surface specified in 516.8') + metric('Mass class', r.mass) + metric('Size class', r.dim)}</div>
+        <div class="metrics">${metric('Drop height', `${r.cm} cm (${fmt(r.cm / 2.54, 0)} in)`, D.SHOCK.dropSurface) + metric('Mass class', r.mass) + metric('Size class', r.dim)}</div>
         <p class="drop-desc">${esc(r.desc)}. Test in the transport configuration (packaged or as carried), and check function after the drops.</p>
+        <p class="hint">${esc(D.SHOCK.dropScope)}</p>
         <details class="sub"><summary>Full transit drop table</summary><div class="table-wrap"><table class="data"><thead><tr><th class="left">Mass (with case)</th><th class="left">Largest dimension</th><th>Height</th><th class="left">Drops</th></tr></thead><tbody>
         ${D.SHOCK.drop.map((d) => `<tr${d === r ? ' class="hl"' : ''}><td class="left">${esc(d.mass)}</td><td class="left">${esc(d.dim)}</td><td>${d.cm} cm</td><td class="wrap">${esc(d.desc)}</td></tr>`).join('')}</tbody></table></div></details>`;
     }

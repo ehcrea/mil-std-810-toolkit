@@ -189,32 +189,50 @@
   // ---------------------------------------------------------------------------
   // Method 516.8 shock defaults.
   // ---------------------------------------------------------------------------
+  const HALF_SINE = 'For materiel that is shock-mounted or over 136 kg (300 lb), an 11 ms half-sine with the same velocity change may be used instead.';
   const SHOCK = {
-    // SRS for use if measured data are not available (Procedures I and V).
+    // Table 516.8-III / Figure 516.8-2: SRS for use if measured data are not
+    // available (Procedures I and V). Te = 2.5 / fmin with the default
+    // fmin = 10 Hz; TE = 2 / Fco. Both in ms, rounded. fx is Fco in Hz.
+    fmin: 10,
     srs: [
-      { id: 'funcFlight', test: 'Functional shock', who: 'Flight vehicle materiel', peak: 20, te: '15–23', fx: 45 },
-      { id: 'funcGround', test: 'Functional shock', who: 'Ground materiel', peak: 40, te: '15–23', fx: 45 },
-      { id: 'crashFlight', test: 'Crash hazard', who: 'Flight vehicle materiel', peak: 40, te: '15–23', fx: 45 },
-      { id: 'crashGround', test: 'Crash hazard', who: 'Ground materiel', peak: 75, te: '8–13', fx: 80 },
+      { id: 'funcFlight', test: 'Functional shock', who: 'Flight vehicle materiel', peak: 20, te: 250, tE: 44, fx: 45 },
+      { id: 'funcGround', test: 'Functional shock', who: 'Ground materiel', peak: 40, te: 250, tE: 44, fx: 45 },
+      { id: 'crashFlight', test: 'Crash hazard', who: 'Flight vehicle materiel', peak: 40, te: 250, tE: 44, fx: 45 },
+      { id: 'crashGround', test: 'Crash hazard', who: 'Ground materiel', peak: 75, te: 250, tE: 25, fx: 80 },
     ],
-    // Terminal-peak sawtooth alternatives when SRS testing is not possible.
+    // Terminal-peak sawtooth alternatives when SRS testing is not possible:
+    // Table 516.8-IV (Procedure I) and Table 516.8-XIII (Procedure V).
     sawtooth: [
-      { id: 'funcFlight', proc: 'I', test: 'Functional shock', who: 'Flight vehicle materiel', g: 20, ms: 11, note: '' },
-      { id: 'funcGround', proc: 'I', test: 'Functional shock', who: 'Ground materiel', g: 40, ms: 11, note: 'For materiel mounted only in trucks and semi-trailers use 20 g.' },
-      { id: 'crashFlight', proc: 'V', test: 'Crash hazard', who: 'Flight vehicle materiel', g: 40, ms: 11, note: 'Recommended for materiel not shock-mounted and under 136 kg (300 lb).' },
-      { id: 'crashGround', proc: 'V', test: 'Crash hazard', who: 'Ground materiel', g: 75, ms: 6, note: '' },
+      { id: 'funcFlight', proc: 'I', test: 'Functional shock', who: 'Flight vehicle materiel', g: 20, ms: 11 },
+      { id: 'funcGround', proc: 'I', test: 'Functional shock', who: 'Ground materiel', g: 40, ms: 11 },
+      { id: 'crashFlight', proc: 'V', test: 'Crash hazard', who: 'Flight vehicle materiel', g: 40, ms: 11 },
+      { id: 'crashGround', proc: 'V', test: 'Crash hazard', who: 'Ground materiel', g: 75, ms: 6 },
     ],
-    shocksPerAxis: 'SRS: 3 shocks in each direction of each axis (18 total). Classical pulse: 3 positive + 3 negative per axis (18 total).',
-    // Procedure IV transit drop (packaged or as transported).
+    // Ground materiel mounted only in trucks and semi-trailers: functional
+    // peak for both the SRS (Table 516.8-III) and the sawtooth (516.8-IV).
+    truckOnlyPeak: 20,
+    halfSine: HALF_SINE,
+    // Number of shocks: 4.6.2.3 Step 6 (functional), 4.6.6.3 Step 2 (crash).
+    shocks: {
+      func: { max: 18, label: '18 shocks (9 if symmetric SRS pulse)', desc: 'Functional shock: 3 shocks in each direction of each axis (18 total). A symmetric SRS pulse covers both directions at once, so 3 per axis (9 total) are enough.' },
+      crash: { max: 12, label: '12 shocks max.', desc: 'Crash hazard: 2 shocks in each direction of each axis (12 total at most).' },
+    },
+    // Table 516.8-IX, Procedure IV logistic transit drop (packaged or as
+    // transported). The mass classes include their upper limit, except the first
+    // ("under 45.4 kg"). 90.8 kg is in two classes; the higher drop is used.
     drop: [
       { maxKg: 45.4, dimMax: 91, cm: 122, desc: 'Each face, edge and corner — 26 drops (may be split over up to 5 test items)', mass: 'Under 45.4 kg (100 lb), manpacked or man-portable', dim: 'Under 91 cm (36 in)' },
       { maxKg: 45.4, dimMax: Infinity, cm: 76, desc: 'Each face, edge and corner — 26 drops (may be split over up to 5 test items)', mass: 'Under 45.4 kg (100 lb), manpacked or man-portable', dim: '91 cm (36 in) and over' },
-      { maxKg: 90.8, dimMax: 91, cm: 76, desc: 'Each corner — 8 drops', mass: '45.4–90.8 kg (100–200 lb)', dim: 'Under 91 cm (36 in)' },
-      { maxKg: 90.8, dimMax: Infinity, cm: 61, desc: 'Each corner — 8 drops', mass: '45.4–90.8 kg (100–200 lb)', dim: '91 cm (36 in) and over' },
-      { maxKg: 454, dimMax: Infinity, cm: 61, desc: 'Each bottom edge and the bottom face or skids — 5 drops (rotational drops for items over 91 cm: one end on a 13 cm block, the other on a 30 cm block, then raised)', mass: '90.8–454 kg (200–1000 lb)', dim: 'Any' },
-      { maxKg: Infinity, dimMax: Infinity, cm: 46, desc: 'Edgewise drop: one drop per bottom edge — 4 drops (one base edge on a 13–15 cm sill)', mass: 'Over 454 kg (1000 lb)', dim: 'No limit' },
+      { maxKg: 90.8, incl: true, dimMax: 91, cm: 76, desc: 'Each corner — 8 drops', mass: '45.4–90.8 kg (100–200 lb)', dim: 'Under 91 cm (36 in)' },
+      { maxKg: 90.8, incl: true, dimMax: Infinity, cm: 61, desc: 'Each corner — 8 drops', mass: '45.4–90.8 kg (100–200 lb)', dim: '91 cm (36 in) and over' },
+      { maxKg: 454, incl: true, dimMax: 91, cm: 61, desc: 'Each corner — 8 drops', mass: '90.8–454 kg (200–1000 lb)', dim: 'Under 91 cm (36 in)' },
+      { maxKg: 454, incl: true, dimMax: Infinity, cm: 61, desc: 'Each corner — 8 drops (longest side parallel to the floor, one end supported with one corner on a 13 cm block and the other on a 30 cm block; raise the lowest unsupported corner of the opposite end to the drop height and let it fall)', mass: '90.8–454 kg (200–1000 lb)', dim: '91 cm (36 in) and over' },
+      { maxKg: Infinity, dimMax: Infinity, cm: 46, desc: 'Each bottom edge, then the bottom face or skids — 5 drops (edgewise drops with the opposite base edge on a 13–15 cm sill; for shelters without shock-attenuated skids the height may be reduced to 15 cm with a 10 cm sill)', mass: 'Over 454 kg (1000 lb)', dim: 'No limit' },
     ],
-    bench: 'Raise one edge 100 mm (4 in) above a solid wooden bench top (≥ 4.25 cm thick), or until the chassis is at 45°, or to the point of balance, whichever is less, and let it fall. Four drops per practical edge on each face the item could be placed on during servicing.',
+    dropSurface: 'onto steel backed by concrete (default surface)',
+    dropScope: 'These are the logistic transit drops (Table 516.8-IX). Tactical transport and handling have their own, higher drops in Tables 516.8-X and 516.8-XI, for example 1.5 m for unpackaged infantry and man-carried equipment. They are not included here.',
+    bench: 'Raise one edge 100 mm (4 in) above a solid wooden bench top (≥ 4.25 cm thick), or until the chassis is at 45°, or to just below the point of balance, whichever comes first, and let it fall. Repeat with the other practical edges as pivots, for four drops in total on each face the item could be placed on during servicing.',
   };
 
   // Test-time compression exponents (Method 514.8 Annex A).

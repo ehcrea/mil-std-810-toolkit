@@ -325,7 +325,7 @@
     lcep: ['LCEP', 'Life Cycle Environmental Profile: every phase from factory to disposal with its platform, duration and environment. The basis of tailoring.'],
     tailor: ['Tailoring', 'Adapting test methods, levels and durations to the real life cycle instead of applying fixed numbers. The core idea of MIL-STD-810.'],
     srs: ['SRS', 'Shock response spectrum: the peak response of a set of single-degree-of-freedom oscillators (usually Q = 10) to a shock, plotted against their natural frequency.'],
-    te: ['Tₑ', 'Effective duration of a shock: the time over which the significant part of the response energy occurs, used with the default SRS.'],
+    te: ['Te and TE', 'Effective durations used with an SRS. Te is the overall length of the shock; TE is the shorter interval that holds the highest concentration of energy.'],
     saw: ['Terminal-peak sawtooth', 'A classical shock pulse that ramps up to its peak and drops quickly to zero. Used when an SRS cannot be reproduced.'],
     comp: ['Time compression', 'Shortening a test by raising its level so the fatigue damage stays equal, using an S–N exponent m (7.5 random, 6 sine).'],
     mit: ['Minimum integrity', 'A generic baseline test for when the life cycle is unknown. It shows a minimum ruggedness, not suitability for a specific platform.'],

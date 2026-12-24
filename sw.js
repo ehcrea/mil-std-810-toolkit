@@ -10,7 +10,7 @@
  *   the cache.
  */
 'use strict';
-const CACHE = "mil-std-810-toolkit-b20155e245e4";
+const CACHE = "mil-std-810-toolkit-2139fa3b1a16";
 const PREFIX = "mil-std-810-toolkit-";
 const FILES = [
   "css/style.css",
