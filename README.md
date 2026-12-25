@@ -1,6 +1,6 @@
 # MIL-STD-810 Vibration & Shock Selector
 
-**Live:** https://ehcrea.github.io/mil-std-810-toolkit/
+**Live:** https://tools.ehcrea.com/mil-std-810-toolkit/
 
 A browser-based tool that turns a product's **life cycle** into a starting **MIL-STD-810H test plan**. Tick the phases the item will see (highway truck, military wheeled vehicle, loose cargo, jet cargo, helicopter, unknown environment, operational shock, crash hazard, transit drop, bench handling), enter distances, take-offs or flight hours, and it gives:
 
