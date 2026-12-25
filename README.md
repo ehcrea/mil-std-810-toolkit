@@ -73,7 +73,20 @@ node tests/calc.test.js
 | `js/calc.js` | PSD integration, helicopter spectrum, time compression, shaker check, shock helpers, cumulative energy, time-history synthesis |
 | `js/visuals.js` | Journey, time budget, sparklines, chart hover, motion animation, glossary and learn tabs |
 | `js/app.js` | Questionnaire, test plan, charts, CSV export, sharing and dialogs |
+| `js/i18n.js`, `js/i18n/*.js` | Translation layer and the German, Dutch and Turkish texts (language pages only) |
 | `css/style.css` | Styles (shared design with the other ehcrea calculators) |
+
+## Languages
+
+English is at the root; German, Dutch and Turkish are at `de/`, `nl/` and `tr/`. The app itself is written in English only. On a language page `js/i18n.js` translates every text as it reaches the page, using `js/i18n/<lang>.js`:
+
+- `I18N_DICT`: the English text as key, with each number written as `#`; `{0}`, `{1}`, … put the numbers back in the translation.
+- `I18N_PATTERNS`: texts built from other texts, such as `Loaded: {A}`; each part is looked up on its own.
+- `I18N_WORDS`: words for references such as "Method 514.8, Annex C".
+
+A text without an entry stays in English, so new texts need an entry in all three files. To list what is missing, set `window.I18N_MISSING = (key) => console.log(key)` before the scripts load.
+
+`de/`, `nl/`, `tr/` and `sitemap.xml` are generated: after changing `index.html` or `tools/pages.config.js` (titles and descriptions), run `node tools/build-pages.js`, then `node tools/build-sw.js`. The tests fail if they are out of date.
 
 ## Install as an app and use it offline
 

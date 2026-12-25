@@ -6,6 +6,11 @@
   <title>MIL-STD-810 Vibration &amp; Shock Selector: Method 514.8 and 516.8 test profiles</title>
   <meta name="description" content="Free online MIL-STD-810H vibration and shock profile selector: answer a few life-cycle questions and get the default Method 514.8 random and sine-on-random profiles (truck, military wheeled vehicle, jet cargo, helicopter, minimum integrity) and Method 516.8 shock and drop tests, with Grms, displacement, durations, shaker check, time compression and CSV export.">
   <link rel="canonical" href="https://tools.ehcrea.com/mil-std-810-toolkit/">
+  <link rel="alternate" hreflang="en" href="https://tools.ehcrea.com/mil-std-810-toolkit/">
+  <link rel="alternate" hreflang="de" href="https://tools.ehcrea.com/mil-std-810-toolkit/de/">
+  <link rel="alternate" hreflang="nl" href="https://tools.ehcrea.com/mil-std-810-toolkit/nl/">
+  <link rel="alternate" hreflang="tr" href="https://tools.ehcrea.com/mil-std-810-toolkit/tr/">
+  <link rel="alternate" hreflang="x-default" href="https://tools.ehcrea.com/mil-std-810-toolkit/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ehcrea">
   <meta property="og:title" content="MIL-STD-810 Vibration &amp; Shock Selector">
@@ -25,7 +30,7 @@
   <meta name="apple-mobile-web-app-title" content="MIL-810">
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=2">
+  <link rel="stylesheet" href="css/style.css?v=3">
   <script>
     try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('m810.theme')); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage unavailable */ }
   </script>
@@ -48,6 +53,10 @@
       <button type="button" class="btn" id="print" title="Print or save as PDF">Print / PDF</button>
       <button type="button" class="btn" id="help-open">Help</button>
       <button type="button" class="btn" id="about-open">About</button>
+      <label class="lang">
+        <span class="sr-only">Language</span>
+        <select id="lang" aria-label="Language"><option value="en" lang="en" translate="no" selected>English</option><option value="de" lang="de" translate="no">Deutsch</option><option value="nl" lang="nl" translate="no">Nederlands</option><option value="tr" lang="tr" translate="no">Türkçe</option></select>
+      </label>
       <button type="button" class="btn btn-icon" id="theme" title="Toggle light/dark theme" aria-label="Toggle theme">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"></path></svg>
       </button>
@@ -323,9 +332,21 @@
 
   <div class="toast" id="toast" role="status" hidden></div>
 
-  <script src="js/data.js?v=2"></script>
-  <script src="js/calc.js?v=2"></script>
-  <script src="js/visuals.js?v=2"></script>
-  <script src="js/app.js?v=2"></script>
+  <script src="js/data.js?v=3"></script>
+  <script src="js/calc.js?v=3"></script>
+  <script src="js/visuals.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
+  <script>
+    // Language menu: opens the same page and inputs in the other language
+    (function () {
+      var s = document.getElementById('lang'), here = document.documentElement.lang;
+      s.value = here;
+      window.addEventListener('pageshow', function () { s.value = here; });
+      s.addEventListener('change', function () {
+        try { localStorage.setItem('ehcrea.lang', s.value); } catch (e) { /* storage unavailable */ }
+        location.href = new URL((here === 'en' ? '' : '../') + (s.value === 'en' ? './' : s.value + '/'), location.href.split(/[?#]/)[0]).href + location.search + location.hash;
+      });
+    })();
+  </script>
 </body>
 </html>

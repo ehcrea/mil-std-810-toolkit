@@ -667,3 +667,7 @@ abbr.term { text-decoration: underline dotted var(--text-3); text-underline-offs
   .layout label.phase-head:not(.check) { flex-wrap: nowrap; align-items: flex-start; }
   .layout label.phase-head:not(.check) > input { flex: none; width: 16px; }
 }
+
+/* Language pages (de/, nl/, tr/): longer labels may take two lines */
+html:not([lang="en"]) .seg-wide button { white-space: normal; line-height: 1.25; hyphens: auto; }
+html:not([lang="en"]) .j-sub { hyphens: auto; }

@@ -162,5 +162,22 @@ const tone = M.synth([], { tones: [{ f: 10, A: 1 }], fs: 1024, n: 1024 });
 ok(near(tone.rms, Math.SQRT1_2, 1e-6), 'tone rms = A/√2');
 ok(near(Math.max(...tone.disp), 1000 * M.G0 / Math.pow(2 * Math.PI * 10, 2), 1e-3), 'tone displacement amplitude');
 
+// 10. Language pages: up to date, and the same texts and numbers in every language.
+{
+  const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+  const run = require('child_process').spawnSync(process.execPath, [path.join(root, 'tools/build-pages.js'), '--check']);
+  ok(run.status === 0, 'language pages are up to date (node tools/build-pages.js)');
+  const dict = {};
+  for (const l of ['de', 'nl', 'tr']) {
+    const w = {};
+    new Function('window', fs.readFileSync(path.join(root, 'js/i18n', l + '.js'), 'utf8'))(w);
+    dict[l] = w.I18N_DICT;
+    const bad = [...Object.entries(w.I18N_DICT), ...w.I18N_PATTERNS].filter(([k, t]) => [...t.matchAll(/\{(\d+)\}/g)].some((m) => +m[1] >= k.split('#').length - 1));
+    ok(!bad.length, `${l}: every number in a translation exists in the English text ${bad.length ? bad[0][0] : ''}`);
+  }
+  const keys = (l) => Object.keys(dict[l]).sort().join('\n');
+  ok(keys('de') === keys('nl') && keys('de') === keys('tr'), 'the three languages have the same texts');
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
