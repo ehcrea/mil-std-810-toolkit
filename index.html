@@ -30,7 +30,8 @@
   <meta name="apple-mobile-web-app-title" content="MIL-810">
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/suite.css?v=4">
   <script>
     try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('m810.theme')); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage unavailable */ }
   </script>
@@ -47,17 +48,17 @@
     <div class="toolbar">
       <label class="preset">
         <span class="sr-only">Example</span>
-        <select id="preset" aria-label="Example life cycle"><option value="">Load example life cycle…</option></select>
+        <select id="preset" aria-label="Example life cycle"><option value="">Load example…</option></select>
       </label>
-      <button type="button" class="btn" id="share" title="Copy a link containing these inputs">Copy link</button>
-      <button type="button" class="btn" id="print" title="Print or save as PDF">Print / PDF</button>
+      <button data-more type="button" class="btn" id="share" title="Copy a link containing these inputs">Copy link</button>
+      <button data-more type="button" class="btn" id="print" title="Print or save as PDF">Print</button>
       <button type="button" class="btn" id="help-open">Help</button>
-      <button type="button" class="btn" id="about-open">About</button>
+      <button data-more type="button" class="btn" id="about-open">About</button>
       <label class="lang">
         <span class="sr-only">Language</span>
         <select id="lang" aria-label="Language"><option value="en" lang="en" translate="no" selected>English</option><option value="de" lang="de" translate="no">Deutsch</option><option value="nl" lang="nl" translate="no">Nederlands</option><option value="tr" lang="tr" translate="no">Türkçe</option></select>
       </label>
-      <button type="button" class="btn btn-icon" id="theme" title="Toggle light/dark theme" aria-label="Toggle theme">
+      <button data-more type="button" class="btn btn-icon" id="theme" title="Toggle light/dark theme" aria-label="Toggle theme">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"></path></svg>
       </button>
     </div>
@@ -283,9 +284,11 @@
 
   <footer class="site-footer">
     <span>© 2026 E. Tozlu</span>
-    <a href="https://tools.ehcrea.com" target="_blank" rel="noopener">More ehcrea tools</a>
+    <a href="https://tools.ehcrea.com/" data-suite="tools">More engineering tools</a>
     <a href="https://ehcrea.com" target="_blank" rel="noopener">ehcrea.com</a>
-    <a href="https://github.com/ehcrea/mil-std-810-toolkit/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+    <a href="https://github.com/ehcrea/mil-std-810-toolkit/blob/main/LICENSE" target="_blank" rel="noopener" data-suite="license">MIT License</a>
+    <a href="#help" data-suite="help">Help</a>
+    <a href="#about" data-suite="about">About</a>
   </footer>
 
   <dialog class="about" id="about" aria-labelledby="about-title">
@@ -302,7 +305,7 @@
   <dialog class="about help" id="help" aria-labelledby="help-title">
     <form method="dialog"><button class="btn btn-icon about-close" title="Close" aria-label="Close">✕</button></form>
     <h2 id="help-title">How to use the selector</h2>
-    <p>New here? Pick an example from <b>Load example life cycle…</b> and change one thing at a time.</p>
+    <p>New here? Pick an example from <b>Load example…</b> and change one thing at a time.</p>
     <h3>Three steps</h3>
     <ol>
       <li><b>Life cycle</b>: tick each phase the item will see. Enter the distance, number of take-offs or flight hours; the test duration scales with it.</li>
@@ -325,17 +328,17 @@
       <li><b>See it move</b> plays the viewed profile as a time history, so you can see what 3σ peaks look like.</li>
       <li>Dotted-underlined terms explain themselves on hover; more under <b>Learn the essentials</b>.</li>
       <li><b>Copy link</b> stores all inputs in the URL.</li>
-      <li><b>Print / PDF</b> gives a one-document test plan summary.</li>
+      <li><b>Print</b> gives a one-document test plan summary.</li>
       <li>The PSD calculator accepts any breakpoints, so you can check your own spec too.</li>
     </ul>
   </dialog>
 
   <div class="toast" id="toast" role="status" hidden></div>
 
-  <script src="js/data.js?v=3"></script>
-  <script src="js/calc.js?v=3"></script>
-  <script src="js/visuals.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/data.js?v=4"></script>
+  <script src="js/calc.js?v=4"></script>
+  <script src="js/visuals.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
   <script>
     // Language menu: opens the same page and inputs in the other language
     (function () {
@@ -348,5 +351,6 @@
       });
     })();
   </script>
+<script src="js/suite.js?v=4" data-tool="mil"></script>
 </body>
 </html>

@@ -10,10 +10,11 @@
  *   the cache.
  */
 'use strict';
-const CACHE = "mil-std-810-toolkit-648d47c8aa2c";
+const CACHE = "mil-std-810-toolkit-f39672466149";
 const PREFIX = "mil-std-810-toolkit-";
 const FILES = [
   "css/style.css",
+  "css/suite.css",
   "de/",
   "icons/app-icon-180.png",
   "icons/app-icon-192.png",
@@ -31,6 +32,7 @@ const FILES = [
   "js/i18n/nl.js",
   "js/i18n/tr.js",
   "js/i18n.js",
+  "js/suite.js",
   "js/visuals.js",
   "manifest.webmanifest",
   "nl/",

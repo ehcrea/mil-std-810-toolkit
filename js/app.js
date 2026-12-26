@@ -779,6 +779,7 @@
       } catch (e) { /* cancelled */ }
     });
     $('#about-open').addEventListener('click', () => $('#about').showModal());
+    $('.site-footer a[href="#about"]').addEventListener('click', (e) => { e.preventDefault(); $('#about').showModal(); });
     $('#help-open').addEventListener('click', () => $('#help').showModal());
     $$('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
   }
