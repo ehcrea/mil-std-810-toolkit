@@ -31,8 +31,8 @@
   <meta name="apple-mobile-web-app-title" content="MIL-810">
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="../css/style.css?v=4">
-  <link rel="stylesheet" href="../css/suite.css?v=4">
+  <link rel="stylesheet" href="../css/style.css?v=5">
+  <link rel="stylesheet" href="../css/suite.css?v=5">
   <script>
     try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('m810.theme')); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage unavailable */ }
   </script>
@@ -79,14 +79,14 @@
 
     <!-- ================= INPUTS ================= -->
     <form class="inputs" id="form" autocomplete="off" novalidate>
-      <fieldset>
-        <legend><span class="step">1</span>Life cycle: how will the item travel and be used?</legend>
+      <fieldset aria-labelledby="group-1">
+        <div class="fs-title" id="group-1"><span class="step">1</span>Life cycle: how will the item travel and be used?</div>
         <p class="hint">Tick every phase in the item's life. Each one adds a test to the plan.</p>
         <div class="phases" id="phases"></div>
       </fieldset>
 
-      <fieldset>
-        <legend><span class="step">2</span>Test item</legend>
+      <fieldset aria-labelledby="group-2">
+        <div class="fs-title" id="group-2"><span class="step">2</span>Test item</div>
         <div class="grid2">
           <label><span class="lt">Mass <span class="u">kg</span></span><input type="number" id="mass" min="0.01" step="any" value="12"></label>
           <label><span class="lt">Largest dimension <span class="u">cm</span></span><input type="number" id="dim" min="1" step="any" value="60"></label>
@@ -108,8 +108,8 @@
         <label class="check"><input type="checkbox" id="truckOnly"> Mounted only in trucks / semi-trailers (functional shock 20 g)</label>
       </fieldset>
 
-      <fieldset>
-        <legend><span class="step">3</span>Shaker (optional)</legend>
+      <fieldset aria-labelledby="group-3">
+        <div class="fs-title" id="group-3"><span class="step">3</span>Shaker (optional)</div>
         <p class="hint">Check whether the selected profile fits your shaker. Moving mass = armature + fixture + item.</p>
         <div class="grid2">
           <label><span class="lt">Armature + fixture <span class="u">kg</span></span><input type="number" id="sh-mass" min="0" step="any" value="8"></label>
@@ -338,14 +338,14 @@
 
   <div class="toast" id="toast" role="status" hidden></div>
 
-  <script src="../js/i18n/de.js?v=4"></script>
+  <script src="../js/i18n/de.js?v=5"></script>
 
-  <script src="../js/i18n.js?v=4"></script>
+  <script src="../js/i18n.js?v=5"></script>
 
-  <script src="../js/data.js?v=4"></script>
-  <script src="../js/calc.js?v=4"></script>
-  <script src="../js/visuals.js?v=4"></script>
-  <script src="../js/app.js?v=4"></script>
+  <script src="../js/data.js?v=5"></script>
+  <script src="../js/calc.js?v=5"></script>
+  <script src="../js/visuals.js?v=5"></script>
+  <script src="../js/app.js?v=5"></script>
   <script>
     // Language menu: opens the same page and inputs in the other language
     (function () {
@@ -358,6 +358,6 @@
       });
     })();
   </script>
-<script src="../js/suite.js?v=4" data-tool="mil"></script>
+<script src="../js/suite.js?v=5" data-tool="mil"></script>
 </body>
 </html>
